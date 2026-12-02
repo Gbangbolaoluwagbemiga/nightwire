@@ -18,7 +18,7 @@ for (let i = 0; i < count; i++) {
 }
 // chaos games: random legal moves and airstrike calls at random (often invalid) times
 const chaos = Number(process.argv[3] || 0);
-let squadrons = 0, crosses = 0, picks = 0;
+let squadrons = 0, crosses = 0, picks = 0, megas = 0, carpets = 0;
 for (let i = 0; i < chaos; i++) {
   const seed = (0x85ebca6b * (i + 7)) >>> 0;
   const run = E.newRun(seed);
@@ -34,8 +34,10 @@ for (let i = 0; i < chaos; i++) {
     if (run.st.moves <= 0) {
       const k = Math.floor(Math.random() * (run.st.strikes + 3));
       const strikes = Array.from({ length: Math.min(k, 5) }, () => Math.floor(Math.random() * 15000));
-      log.push(E.encodeNight(strikes));
-      E.runNight(run, strikes);
+      // bazooka rockets: manual calls at random times (some games keep the legacy auto-fire, so both stay covered)
+      const bz = i % 4 === 3 ? null : Array.from({ length: Math.min(E.MAX_BAZOOKA, Math.floor(Math.random() * (run.st.bazooka + 3))) }, () => Math.floor(Math.random() * 12000));
+      log.push(E.encodeNight(strikes, bz));
+      E.runNight(run, strikes, bz);
       continue;
     }
     const moves = E.listMoves(run.G);
@@ -43,11 +45,15 @@ for (let i = 0; i < chaos; i++) {
     const isJet = (g) => g.sp === 'row' || g.sp === 'col';
     const sq = i % 2 ? moves.filter(([x, y]) => { const p = run.G[x[0]][x[1]], q = run.G[y[0]][y[1]]; return (p.c === E.CORE && isJet(q)) || (q.c === E.CORE && isJet(p)); }) : [];
     const jx = moves.filter(([x, y]) => isJet(run.G[x[0]][x[1]]) && isJet(run.G[y[0]][y[1]]));
-    const m = jx.length ? jx[0] : sq.length ? sq[0] : moves[Math.floor(Math.random() * moves.length)];
+    // grenade combos: MEGA BLAST (grenade + grenade) and CARPET RUN (grenade + jet)
+    const bx = moves.filter(([x, y]) => { const p = run.G[x[0]][x[1]], q = run.G[y[0]][y[1]]; return p.sp && q.sp && (p.sp === 'bomb' || q.sp === 'bomb'); });
+    const m = bx.length ? bx[0] : jx.length ? jx[0] : sq.length ? sq[0] : moves[Math.floor(Math.random() * moves.length)];
     log.push(E.encodeMove(m[0], m[1]));
     const res = E.playMove(run, m[0], m[1]);
     if (res && res.squad) squadrons++;
     if (res && res.cross) crosses++;
+    if (res && res.mega) megas++;
+    if (res && res.carpet) carpets++;
   }
   const chk = E.replay(seed, log);
   if (!chk.ok || chk.st.score !== run.st.score) throw new Error(`JS replay mismatch on chaos game ${i}`);
@@ -93,5 +99,5 @@ designs.forEach((d, di) => {
 fs.writeFileSync(new URL('../contracts/test/fixtures.json', import.meta.url), JSON.stringify({ count: games.length, games, day: DAY, daily, week: WEEK, raidCount: raid.length, raid, forgeCount: forge.length, forge }));
 console.log(`wrote ${games.length} games; actions ${Math.min(...games.map((g) => g.n))}..${Math.max(...games.map((g) => g.n))}; bytes up to ${Math.max(...games.map((g) => (g.actions.length - 2) / 2))}`);
 console.log(`SQUADRON combos in the chaos games: ${squadrons}`);
-console.log(`JET CROSS combos in the chaos games: ${crosses}`);
+console.log(`JET CROSS combos in the chaos games: ${crosses}; MEGA BLAST: ${megas}; CARPET RUN: ${carpets}`);
 console.log(`upgrade picks in the chaos games: ${picks}; AI games reaching stage 9+: ${games.slice(0, count).filter((g) => g.stage >= 9).length}/${count}`);

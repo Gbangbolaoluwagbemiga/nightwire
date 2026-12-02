@@ -35,12 +35,16 @@ function value(before, after, smart) {
   return v + sp * 1.6 + (s1.base <= 0 ? -999 : 0) + project(after);
 }
 
+// the AI fires every loaded bazooka rocket early in the night, one after another
+const rockets = (plan) => Array.from({ length: plan.bz }, (_, j) => E.bzTime(j));
+
 // Hard looks ahead: if night fell with this arsenal, would the boss die, and would the base hold?
 function project(sim) {
   const p = cloneRun(sim);
   const st = p.st;
   const strikes = Array.from({ length: st.strikes }, (_, j) => 2400 + j * 600);
-  const script = E.simNight(E.planNight(st), strikes, p.CR.s);
+  const plan = E.planNight(st);
+  const script = E.simNight(plan, strikes, p.CR.s, rockets(plan));
   const urgency = 1 + (E.movesPerDay(sim.st) - sim.st.moves) / E.movesPerDay(sim.st); // matters more as night nears
   if (script.outcome === 'over') return -60 * urgency;
   let v = (script.base / st.baseMax) * 14 * urgency;
@@ -116,7 +120,7 @@ export function makeRival(seed, level, ghostActions = null, opts = {}) {
     const at = (k) => Array.from({ length: k }, (_, j) => 2400 + j * 600);
     if (level === 'easy') return Math.random() < 0.35 ? [3100] : [];
     if (level === 'normal') return at(have);
-    for (let k = 0; k <= have; k++) if (E.simNight(plan, at(k), run.CR.s).outcome === 'kill') return at(k);
+    for (let k = 0; k <= have; k++) if (E.simNight(plan, at(k), run.CR.s, rockets(plan)).outcome === 'kill') return at(k);
     return at(have);
   }
 
@@ -169,13 +173,16 @@ export function makeRival(seed, level, ghostActions = null, opts = {}) {
   function beginNight() {
     const st = run.st;
     const plan = E.planNight(st);
-    let strikes;
+    let strikes, bz;
     if (R.actions) {
       const s = R.actions.shift();
-      strikes = s && s[0] === 'N' ? E.parseAction(s).strikes : [];
-    } else strikes = chooseStrikes(plan);
-    const script = E.simNight(plan, strikes, run.CR.s);
-    R.log.push(E.encodeNight(script.entries.filter((e) => e.type === 'strike').map((e) => e.t)));
+      const a = s && s[0] === 'N' ? E.parseAction(s) : { strikes: [], bz: [] };
+      strikes = a.strikes;
+      bz = a.bz; // null for legacy logs (rockets fired by themselves)
+    } else { strikes = chooseStrikes(plan); bz = rockets(plan); }
+    const script = E.simNight(plan, strikes, run.CR.s, bz);
+    const fired = (type) => script.entries.filter((e) => e.type === type).map((e) => e.t);
+    R.log.push(E.encodeNight(fired('strike'), bz ? fired('bzfire') : null));
     const end = script.outcome === 'kill' ? script.killT + 2200 : script.outcome === 'over' ? script.lastT + 600 : script.lastT + 900; // ms
     R.night = { script, t: 0, i: 0, end, hp: plan.hp, base: st.base };
     R.phase = 'night';

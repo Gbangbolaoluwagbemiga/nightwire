@@ -224,9 +224,11 @@ function makesMatchAt(G, r, c) {
   return h >= 3 || v >= 3;
 }
 const isJet = (g) => g.sp === 'row' || g.sp === 'col';
+const isBomb = (g) => g.sp === 'bomb';
 function validAt(G, r, c, r2, c2) {
   if (G[r][c].c === CORE || G[r2][c2].c === CORE) return true;
   if (isJet(G[r][c]) && isJet(G[r2][c2])) return true; // JET CROSS
+  if ((isBomb(G[r][c]) || isBomb(G[r2][c2])) && (G[r][c].sp && G[r2][c2].sp)) return true; // MEGA BLAST / CARPET RUN
   swapGrid(G, [r, c], [r2, c2]);
   const ok = makesMatchAt(G, r, c) || makesMatchAt(G, r2, c2);
   swapGrid(G, [r, c], [r2, c2]);
@@ -276,6 +278,22 @@ export function judgeSwap(G, a, b) {
     for (const [r, c] of [a, b]) for (let i = 0; i < N; i++) { clear.add(r * N + i); clear.add(i * N + c); }
     return { core: false, cross: true, clear, creates: new Map() };
   }
+  // MEGA BLAST: two grenades swapped into each other: a 5x5 blast around where they meet, and the shockwave
+  // calls in an airstrike for the night
+  if (isBomb(ga) && isBomb(gb)) {
+    const clear = new Set();
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const y = b[0] + dy, x = b[1] + dx; if (y >= 0 && y < N && x >= 0 && x < N) clear.add(y * N + x); }
+    return { core: false, mega: true, clear, creates: new Map() };
+  }
+  // CARPET RUN: a grenade swapped with a fighter jet: the jet drops it along three rows and three columns
+  if ((isBomb(ga) && isJet(gb)) || (isJet(ga) && isBomb(gb))) {
+    const clear = new Set();
+    for (let d = -1; d <= 1; d++) {
+      const y = b[0] + d, x = b[1] + d;
+      for (let i = 0; i < N; i++) { if (y >= 0 && y < N) clear.add(y * N + i); if (x >= 0 && x < N) clear.add(i * N + x); }
+    }
+    return { core: false, carpet: true, clear, creates: new Map() };
+  }
   const runs = findRuns(G);
   if (!runs.length) return null;
   return { core: false, ...resolveRuns(G, runs, [a, b]) };
@@ -284,6 +302,7 @@ export function judgeSwap(G, a, b) {
 // SQUADRON: every plain item of that kind becomes a fighter jet (rows and columns alternating like a
 // checkerboard), and the squadron earns an airstrike for the night. Call after useMove, before applyClear.
 export function armSquadron(st, G, j, fx = NOFX) {
+  if (j.mega) addStrike(st, fx, 'A MEGA BLAST', null);
   if (j.squad === undefined) return;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const g = G[r][c]; if (g.c === j.squad && !g.sp) g.sp = (r + c) % 2 ? 'col' : 'row'; }
   addStrike(st, fx, 'A SQUADRON', null);
@@ -432,7 +451,7 @@ export function playMove(run, a, b, fx = NOFX, mk = plain) {
     cleared += applyClear(st, G, rr.clear, rr.creates, fx);
   }
   const chain = st.cascade;
-  return { status: finishTurn(st, G, R, fx), shot, chain, cleared, core: j.core, squad: j.squad !== undefined, cross: !!j.cross };
+  return { status: finishTurn(st, G, R, fx), shot, chain, cleared, core: j.core, squad: j.squad !== undefined, cross: !!j.cross, mega: !!j.mega, carpet: !!j.carpet };
 }
 
 // ---------------------------------------------------------------- night
@@ -493,7 +512,9 @@ export const BOSS_AIM = 380, BOSS_FLIGHT = 700;
 export const MEDIC_PCT = 60; // medics patch up to 60% of each hit that gets through, while their pool lasts
 
 // Resolve the whole fight from the plan and the airstrike call times. crState = crit RNG state at nightfall.
-export function simNight(plan, strikes, crState) {
+// bz: the times the player fired bazooka rockets (manual, like airstrikes). null = legacy replays, where every
+// rocket fired by itself at nightfall.
+export function simNight(plan, strikes, crState, bz = null) {
   const CR = rng(0);
   CR.s = crState;
   const items = [];
@@ -511,14 +532,18 @@ export function simNight(plan, strikes, crState) {
     const vh = volleyHit(ev.kind, tier, ev.dmg);
     push(ev.t + vh.at, { type: 'hit', src: ev.kind, dmg: vh.dmg, id: ev.id });
   }
-  for (let j = 0; j < plan.bz; j++) {
+  if (bz) bz.forEach((ts, j) => {
+    push(ts, { type: 'bzcall', j });
+    push(ts + BZ_FLIGHT, { type: 'hit', src: 'bz', dmg: plan.bzDmg, bj: j });
+  });
+  else for (let j = 0; j < plan.bz; j++) {
     push(bzTime(j), { type: 'bzfire', j });
     push(bzTime(j) + BZ_FLIGHT, { type: 'hit', src: 'bz', dmg: plan.bzDmg, j });
   }
   // the onslaught: after its regular attacks, a war machine still standing unleashes its signature weapon
   let lastHit = NIGHT_START + 1200;
   for (const ev of plan.events) lastHit = Math.max(lastHit, ev.kind === 'boss' ? ev.t + BOSS_AIM + BOSS_FLIGHT : ev.t + volleyHit(ev.kind, plan.wtier[ev.kind], 0).at);
-  for (let j = 0; j < plan.bz; j++) lastHit = Math.max(lastHit, bzTime(j) + BZ_FLIGHT);
+  if (!bz) for (let j = 0; j < plan.bz; j++) lastHit = Math.max(lastHit, bzTime(j) + BZ_FLIGHT);
   const slamAt = lastHit + 600; // after its regular attacks
   const slamDmg = rdiv(plan.bossDmg * 6, 10);
   for (let k = 0; k < ONSLAUGHT_HITS; k++) {
@@ -536,7 +561,8 @@ export function simNight(plan, strikes, crState) {
   const patchUp = (rest) => { const p = Math.min(pool, rdiv(rest * MEDIC_PCT, 100)); pool -= p; return p; };
   const circuit = plan.circuit || BRAINS[plan.type];
   const act = {};
-  const live = new Set();
+  const live = new Set(), liveBz = new Set();
+  let bzLeft = bz ? plan.bz : 0;
   const out = [];
   for (const it of items) {
     if (over) break;
@@ -545,8 +571,13 @@ export function simNight(plan, strikes, crState) {
       left--;
       live.add(it.sid);
       out.push({ ...it, strikes: left });
+    } else if (it.type === 'bzcall') { // the player fires a bazooka rocket
+      if (dead || bzLeft <= 0) continue;
+      bzLeft--;
+      liveBz.add(it.j);
+      out.push({ ...it, type: 'bzfire', rockets: bzLeft });
     } else if (it.type === 'hit') {
-      if (dead || (it.sid !== undefined && !live.has(it.sid))) continue;
+      if (dead || (it.sid !== undefined && !live.has(it.sid)) || (it.bj !== undefined && !liveBz.has(it.bj))) continue;
       const crit = CR.next() < plan.critLine; // 10%, more with crit scopes
       let d = it.dmg * (crit ? 2 : 1), ad = 0;
       if (armor > 0) { // armour first, scaled by how hard this weapon bites; a breaking hit spills into the hull
@@ -610,11 +641,12 @@ export function simNight(plan, strikes, crState) {
   let bzBack = 0;
   if (dead) {
     for (const ev of plan.events) if (ev.kind !== 'boss' && ev.t > killT) refund[ev.kind] += 6;
-    for (let j = 0; j < plan.bz; j++) if (bzTime(j) > killT) bzBack++; // unfired rockets go back too
+    if (!bz) for (let j = 0; j < plan.bz; j++) if (bzTime(j) > killT) bzBack++; // unfired rockets go back too
   }
+  if (bz) bzBack = bzLeft; // manual rockets: whatever wasn't fired stays loaded for the next night
   return {
     entries: out, outcome: over ? 'over' : dead ? 'kill' : 'hold', killT, refund, bzBack, damage,
-    lastT: out.length ? out[out.length - 1].t : NIGHT_START, hp, armor, base, shield, score, strikes: left, crEnd: CR.s, brain,
+    lastT: out.length ? out[out.length - 1].t : NIGHT_START, hp, armor, base, shield, score, strikes: left, crEnd: CR.s, brain, manualBz: !!bz,
   };
 }
 
@@ -629,7 +661,8 @@ export function finishNight(run, script) {
   st.boss.brain = script.brain;
   st.damage += script.damage;
   st.ammo = [0, 0, 0];
-  if (script.outcome === 'kill') { for (let w = 0; w < 3; w++) st.charge[w] += script.refund[w]; st.bazooka += script.bzBack; }
+  if (script.outcome === 'kill') { for (let w = 0; w < 3; w++) st.charge[w] += script.refund[w]; if (!script.manualBz) st.bazooka += script.bzBack; }
+  if (script.manualBz) st.bazooka = Math.min(MAX_BAZOOKA, st.bazooka + script.bzBack);
   run.CR.s = script.crEnd;
   if (script.outcome === 'over') st.over = true;
   return script.outcome;
@@ -644,9 +677,9 @@ export function startDay(run) {
 }
 
 // Whole night in one go (AI, ghosts, verifier). Returns the script.
-export function runNight(run, strikes) {
+export function runNight(run, strikes, bz = null) {
   const plan = planNight(run.st);
-  const script = simNight(plan, strikes, run.CR.s);
+  const script = simNight(plan, strikes, run.CR.s, bz);
   const out = finishNight(run, script);
   if (out === 'kill') { bossDefeated(run.st); nextStage(run.st); startDay(run); makeOffer(run.st); }
   else if (out === 'hold') { bossHolds(run.st); startDay(run); }
@@ -654,12 +687,17 @@ export function runNight(run, strikes) {
 }
 
 // ---------------------------------------------------------------- replay log + verifier
-// A move is "r1c1r2c2" (e.g. "3435"); a night is "N" followed by airstrike call times in ms ("N2410|3070").
+// A move is "r1c1r2c2" (e.g. "3435"); a night is "N" followed by airstrike call times in ms, then "/" and the
+// bazooka call times ("N2410|3070/1200"). Old logs without "/" fired every rocket at nightfall by itself.
 export const encodeMove = (a, b) => `${a[0]}${a[1]}${b[0]}${b[1]}`;
-export const encodeNight = (strikes) => `N${strikes.join('|')}`;
+export const encodeNight = (strikes, bz = null) => `N${strikes.join('|')}${bz ? `/${bz.join('|')}` : ''}`;
 export const encodePick = (k) => `U${k}`;
 export function parseAction(s) {
-  if (s[0] === 'N') return { night: true, strikes: s.length > 1 ? s.slice(1).split('|').map(Number) : [] };
+  if (s[0] === 'N') {
+    const [sp, bp] = s.slice(1).split('/');
+    const list = (x) => (x ? x.split('|').map(Number) : []);
+    return { night: true, strikes: list(sp), bz: bp === undefined ? null : list(bp) };
+  }
   if (s[0] === 'U') return { pick: +s.slice(1) };
   return { night: false, a: [+s[0], +s[1]], b: [+s[2], +s[3]] };
 }
@@ -672,7 +710,8 @@ export function replay(seed, actions, opts = {}) {
       if (pickUpgrade(run.st, act.pick) === false) return { ok: false, reason: `no upgrade ${act.pick} on offer at ${i}`, st: run.st };
     } else if (act.night) {
       if (run.st.moves > 0 || run.st.offer) return { ok: false, reason: `night ${i} before the moves ran out`, st: run.st };
-      runNight(run, act.strikes);
+      if (act.strikes.length > MAX_STRIKES || (act.bz && act.bz.length > MAX_BAZOOKA)) return { ok: false, reason: `too many calls in night ${i}`, st: run.st };
+      runNight(run, act.strikes, act.bz);
     } else if (!playMove(run, act.a, act.b)) return { ok: false, reason: `illegal move ${actions[i]} at ${i}`, st: run.st };
   }
   return { ok: true, st: run.st };
@@ -685,8 +724,9 @@ export function encodeBinary(actions) {
     const a = parseAction(s);
     if (a.pick !== undefined) out.push(0xc0 | a.pick);
     else if (a.night) {
-      out.push(0x80 | a.strikes.length);
+      out.push(0x80 | (a.bz ? 0x20 : 0) | a.strikes.length); // 0x20: manual bazooka calls follow
       for (const t of a.strikes) out.push((t >> 8) & 255, t & 255);
+      if (a.bz) { out.push(a.bz.length); for (const t of a.bz) out.push((t >> 8) & 255, t & 255); }
     } else {
       const ka = a.a[0] * 8 + a.a[1], kb = a.b[0] * 8 + a.b[1];
       const lo = Math.min(ka, kb), hi = Math.max(ka, kb);

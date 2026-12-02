@@ -10,7 +10,8 @@ import {ICircuits} from "./ITapeOut.sol";
 /// @dev    Integers only. HP, damage, shield and base are in tenths; weapon charge is in half-points; fight
 ///         times are in milliseconds. Action bytes: a move is one byte < 128 (cell * 2 + dir, dir 0 = swap with
 ///         the cell to the right, 1 = with the cell below); a night is 0x80 | k followed by k airstrike call
-///         times as big-endian uint16 milliseconds; an upgrade pick (after a kill) is 0xC0 | card.
+///         times as big-endian uint16 milliseconds (with 0x20 set, a count m and m bazooka call times follow;
+///         without it, legacy: every rocket fires by itself at nightfall); an upgrade pick is 0xC0 | card.
 contract NightwireEngine {
     uint256 constant N = 8;
     uint8 constant CORE = 5;
@@ -228,6 +229,10 @@ contract NightwireEngine {
         // JET CROSS: two fighter jets side by side can always be swapped
         uint256 jets = _mask(g.sp, SP_ROW) | _mask(g.sp, SP_COL);
         if ((jets & (jets >> 4) & NOT_C7) | (jets & (jets >> 32)) != 0) return true;
+        // MEGA BLAST / CARPET RUN: a grenade next to a grenade or a jet can always be swapped
+        uint256 bombs = _mask(g.sp, SP_BOMB);
+        uint256 spc = jets | bombs;
+        if ((bombs & (spc >> 4) & NOT_C7) | (spc & (bombs >> 4) & NOT_C7) | (bombs & (spc >> 32)) | (spc & (bombs >> 32)) != 0) return true;
         for (uint256 col; col < 5; col++) {
             uint256 z = _mask(bc, col);
             uint256 r1 = (z >> 4) & NOT_C7; // z(p+1)
@@ -582,6 +587,7 @@ contract NightwireEngine {
         uint8 ga = _gc(g, b);
         uint8 gb = _gc(g, a);
         uint8 squad = 0xff; // SQUADRON colour (beacon swapped with a fighter jet), 0xff = none
+        bool mega; // MEGA BLAST (two grenades): +1 airstrike
         if (ga == CORE || gb == CORE) {
             if (ga == CORE && gb == CORE) {
                 clear = type(uint64).max;
@@ -601,6 +607,22 @@ contract NightwireEngine {
                 clear |= (uint64(1) << ((a & ~uint256(7)) + i)) | (uint64(1) << ((b & ~uint256(7)) + i));
                 clear |= (uint64(1) << ((a & 7) + 8 * i)) | (uint64(1) << ((b & 7) + 8 * i));
             }
+        } else if (_gs(g, a) == SP_BOMB && _gs(g, b) == SP_BOMB) {
+            // MEGA BLAST: two grenades swapped into each other: a 5x5 blast around b, and an airstrike
+            mega = true;
+            uint256 br = b >> 3;
+            uint256 bc2 = b & 7;
+            for (uint256 y = br >= 2 ? br - 2 : 0; y <= br + 2 && y < 8; y++) {
+                for (uint256 x = bc2 >= 2 ? bc2 - 2 : 0; x <= bc2 + 2 && x < 8; x++) clear |= uint64(1) << (y * 8 + x);
+            }
+        } else if ((_gs(g, a) == SP_BOMB && _isJet(_gs(g, b))) || (_isJet(_gs(g, a)) && _gs(g, b) == SP_BOMB)) {
+            // CARPET RUN: grenade + fighter jet: three rows and three columns through b
+            uint256 br = b >> 3;
+            uint256 bc2 = b & 7;
+            for (uint256 d; d < 3; d++) {
+                if (br + d >= 1 && br + d - 1 < 8) for (uint256 i; i < 8; i++) clear |= uint64(1) << ((br + d - 1) * 8 + i);
+                if (bc2 + d >= 1 && bc2 + d - 1 < 8) for (uint256 i; i < 8; i++) clear |= uint64(1) << (i * 8 + bc2 + d - 1);
+            }
         } else {
             (uint256[] memory runs, uint256 nr) = _findRuns(g);
             if (nr == 0) {
@@ -611,6 +633,7 @@ contract NightwireEngine {
         }
         _useMove(g);
         g.cascade = 1;
+        if (mega) _addStrike(g);
         if (squad != 0xff) { // every plain item of that kind becomes a jet (checkerboard rows/columns), +1 airstrike
             for (uint256 k; k < 64; k++) {
                 if (_gc(g, k) == squad && _gs(g, k) == 0) _ss(g, k, ((k >> 3) + (k & 7)) % 2 == 1 ? SP_COL : SP_ROW);
@@ -817,10 +840,15 @@ contract NightwireEngine {
     }
 
     /// @dev returns outcome 0 hold, 1 kill, 2 over
-    function _runNight(G memory g, uint16[] memory strikes) internal view returns (uint8 outcome) {
+    /// @param bzCalls manual bazooka call times; legacy (rockets fire by themselves at nightfall) when !manual
+    function _runNight(G memory g, uint16[] memory strikes, bool manual, uint16[] memory bzCalls)
+        internal
+        view
+        returns (uint8 outcome)
+    {
         Night memory nt = _planNight(g);
         Heap memory h;
-        h.k = new uint256[](1 + nt.nev * 2 + nt.bz + strikes.length * 2 + 5);
+        h.k = new uint256[](1 + nt.nev * 2 + nt.bz + bzCalls.length * 2 + strikes.length * 2 + 5);
         h.v = new uint256[](h.k.length);
         uint256 nBoss;
         uint256 lastHit = NIGHT_START + 1200;
@@ -854,10 +882,17 @@ contract NightwireEngine {
             _push(h, tt, 2, d | (uint256(0xff) << 32) | (kind << 40)); // sid 0xff = not a bomb; bits 40+: weapon
             if (tt > lastHit) lastHit = tt;
         }
-        for (uint256 j; j < nt.bz; j++) { // bazookas: one heavy hit each
-            uint256 tb = NIGHT_START + 200 + j * 550 + 600;
-            _push(h, tb, 2, nt.bzDmg | (uint256(0xff) << 32) | (uint256(4) << 40));
-            if (tb > lastHit) lastHit = tb;
+        if (manual) {
+            for (uint256 j; j < bzCalls.length; j++) { // the player fires each rocket; sid 0x40 | j
+                _push(h, bzCalls[j], 8, j);
+                _push(h, uint256(bzCalls[j]) + 600, 2, nt.bzDmg | ((0x40 | j) << 32) | (uint256(4) << 40));
+            }
+        } else {
+            for (uint256 j; j < nt.bz; j++) { // legacy: bazookas fire by themselves, one heavy hit each
+                uint256 tb = NIGHT_START + 200 + j * 550 + 600;
+                _push(h, tb, 2, nt.bzDmg | (uint256(0xff) << 32) | (uint256(4) << 40));
+                if (tb > lastHit) lastHit = tb;
+            }
         }
         // onslaught: after its regular attacks, a war machine still standing unleashes its signature weapon
         {
@@ -873,7 +908,7 @@ contract NightwireEngine {
         }
 
         uint8[] memory act = new uint8[](nBoss);
-        uint256 liveStrikes;
+        uint256 liveStrikes; // bit s: airstrike s flew; bit 16 + j: bazooka j flew (manual mode)
         uint32 hp = g.hp;
         uint32 base = g.base;
         uint32 shield = g.shield;
@@ -884,9 +919,16 @@ contract NightwireEngine {
                 if ((hp == 0) || g.strikes == 0) continue;
                 g.strikes--;
                 liveStrikes |= 1 << val;
+            } else if (typ == 8) { // manual mode only: nt.bz counts the rockets still loaded
+                if ((hp == 0) || nt.bz == 0) continue;
+                nt.bz--;
+                liveStrikes |= 1 << (16 + val);
             } else if (typ == 2) {
                 uint256 sid = (val >> 32) & 0xff;
-                if ((hp == 0) || (sid != 0xff && (liveStrikes >> sid) & 1 == 0)) continue;
+                if (hp == 0) continue;
+                if (sid != 0xff) {
+                    if ((liveStrikes >> (sid & 0x40 != 0 ? 16 + (sid & 0x3f) : sid)) & 1 == 0) continue;
+                }
                 uint32 o;
                 (g.crs, o) = _next(g.crs);
                 uint256 d = (val & 0xffffffff) * (o < nt.critLine ? 2 : 1);
@@ -970,9 +1012,10 @@ contract NightwireEngine {
         g.hp = hp;
         g.base = base;
         g.shield = shield;
+        if (manual) g.bazooka = uint32(nt.bz); // unfired rockets stay loaded
         if ((hp == 0)) {
             _refund(g, nt, nt.killT); // unfired shots go back to the arsenal
-            for (uint256 j; j < nt.bz; j++) if (NIGHT_START + 200 + j * 550 > nt.killT) g.bazooka++;
+            if (!manual) for (uint256 j; j < nt.bz; j++) if (NIGHT_START + 200 + j * 550 > nt.killT) g.bazooka++;
             g.score += 500 * g.stageNo;
             g.bossesDown++;
             g.stageNo++;
@@ -1038,14 +1081,26 @@ contract NightwireEngine {
                 if (!_pick(g, b & 0x3f)) return _fail(g, idx);
             } else {
                 if (g.moves != 0 || g.nOffer != 0) return _fail(g, idx);
-                uint256 k = b & 0x7f;
+                uint256 k = b & 0x1f;
+                bool manual = b & 0x20 != 0;
                 if (k > MAX_STRIKES || i + 2 * k > actions.length) return _fail(g, idx);
                 uint16[] memory strikes = new uint16[](k);
                 for (uint256 s; s < k; s++) {
                     strikes[s] = uint16(uint8(actions[i])) << 8 | uint16(uint8(actions[i + 1]));
                     i += 2;
                 }
-                _runNight(g, strikes);
+                uint16[] memory bzCalls;
+                if (manual) {
+                    if (i >= actions.length) return _fail(g, idx);
+                    uint256 m = uint8(actions[i++]);
+                    if (m > MAX_BAZOOKA || i + 2 * m > actions.length) return _fail(g, idx);
+                    bzCalls = new uint16[](m);
+                    for (uint256 s; s < m; s++) {
+                        bzCalls[s] = uint16(uint8(actions[i])) << 8 | uint16(uint8(actions[i + 1]));
+                        i += 2;
+                    }
+                }
+                _runNight(g, strikes, manual, bzCalls);
             }
             idx++;
         }

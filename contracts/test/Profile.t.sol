@@ -26,10 +26,16 @@ contract Prof is NightwireEngine {
             } else if (b >= 0xC0) {
                 _pick(g, b & 0x3f);
             } else {
-                uint256 k = b & 0x7f;
+                uint256 k = b & 0x1f;
                 uint16[] memory st = new uint16[](k);
                 for (uint256 s; s < k; s++) { st[s] = uint16(uint8(actions[i])) << 8 | uint16(uint8(actions[i + 1])); i += 2; }
-                _runNight(g, st);
+                uint16[] memory bz;
+                if (b & 0x20 != 0) {
+                    uint256 m = uint8(actions[i++]);
+                    bz = new uint16[](m);
+                    for (uint256 s; s < m; s++) { bz[s] = uint16(uint8(actions[i])) << 8 | uint16(uint8(actions[i + 1])); i += 2; }
+                }
+                _runNight(g, st, b & 0x20 != 0, bz);
                 nights += g0 - gasleft(); nNights++;
             }
         }
