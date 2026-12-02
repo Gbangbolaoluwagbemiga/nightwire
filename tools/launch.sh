@@ -31,7 +31,7 @@ echo "engine $ENGINE  ladder $LADDER  raid $RAID  shop $SHOP"
 
 node -e "
 const fs=require('fs');let s=fs.readFileSync('src/deploy.js','utf8');
-const ids=Array.from({length:9},(_,i)=>$FIRST+i);
+const ids=Array.from({length:10},(_,i)=>$FIRST+i);
 s=s.replace(/armory: [^,]*,/,'armory: \'$PROCESSOR\',').replace(/brainIds: \[[^\]]*\]/,'brainIds: ['+ids.join(', ')+']')
  .replace(/engine: [^,]*,/,'engine: \'$ENGINE\',').replace(/ladder: [^,]*,/,'ladder: \'$LADDER\',').replace(/raid: [^,]*,/,'raid: \'$RAID\',').replace(/shop: [^,]*,/,'shop: \'$SHOP\',');
 fs.writeFileSync('src/deploy.js',s);
