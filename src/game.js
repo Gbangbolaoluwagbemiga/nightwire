@@ -1391,12 +1391,13 @@ function fireBazooka(e) {
   syncHud();
   const sx = 195 + (e.j % 2 ? 26 : -26), sy = BASE_Y - 24;
   const tx = S.bp.x + (Math.random() - 0.5) * 30 * S.bp.s, ty = S.bp.y;
-  S.proj.push({ kind: 'rocket', sx, sy, cx: (sx + tx) / 2 + (e.j % 2 ? 60 : -60), cy: Math.min(sy, ty) - 80, tx, ty, t: 0, d: E.BZ_FLIGHT / 1000, color: '#FF7A45', splash: true, big: true });
+  S.proj.push({ kind: 'rocket', sx, sy, cx: (sx + tx) / 2 + (e.j % 2 ? 140 : -140), cy: Math.min(sy, ty) - 150, tx, ty, t: 0, d: E.BZ_FLIGHT / 1000, color: '#FF7A45', splash: true, big: true });
   if (b) b.look = Math.atan2(sy - S.bp.y, sx - S.bp.x);
-  text(sx, sy - 26, 'BAZOOKA!', '#FF7A45', 13, 0.8, 22);
-  spark(sx, sy, '#ffb27a', 16, 140, 2.8, 0.4);
-  smoke(sx, sy, 6);
-  S.shake = Math.max(S.shake, 3);
+  text(sx, sy - 30, 'ROCKET AWAY!', '#FF7A45', 14, 0.9, 22);
+  S.fx.push({ type: 'ring', x: sx, y: sy, r: 0, max: 46, t: 0, d: 0.35, color: '#ffb27a' }); // backblast
+  spark(sx, sy, '#ffb27a', 22, 170, 3, 0.45);
+  smoke(sx, sy, 10);
+  S.shake = Math.max(S.shake, 5);
   sfx.missile(); setTimeout(() => sfx.cannon(), 90);
 }
 
@@ -2257,6 +2258,7 @@ function update(dt) {
     p.py = p.y ?? p.sy;
     p.x = bez(p.sx, p.cx, p.tx, t);
     p.y = bez(p.sy, p.cy, p.ty, t);
+    if (p.big && p.t > 0) { smoke(p.x, p.y, 2); if (Math.random() < 0.5) spark(p.x, p.y, '#ffb27a', 1, 40, 2, 0.3); }
     if ((p.kind === 'missile' || p.kind === 'rocket' || p.kind === 'bossShot' || (p.kind === 'slam' && p.style !== 0 && p.style !== 'bolt' && p.style !== 'torpedo')) && Math.random() < 0.85) smoke(p.x, p.y, 1);
     if (p.kind === 'slam' && p.style === 'torpedo' && Math.random() < 0.9) spark(p.x, p.y, 'rgba(220,240,255,0.8)', 1, 30, 2, 0.4, -40); // bubbles
     if (p.kind === 'shell' && Math.random() < 0.4) smoke(p.x, p.y, 1);
@@ -2486,6 +2488,26 @@ function drawProjectiles() {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(ang);
+    if (p.big) { // bazooka rocket: an RPG warhead, big enough to follow with the eye
+      const fl = 0.85 + Math.random() * 0.3;
+      ctx.scale(1.55, 1.55);
+      ctx.globalCompositeOperation = 'lighter';
+      const tg = ctx.createLinearGradient(-70, 0, -14, 0);
+      tg.addColorStop(0, 'rgba(255,120,60,0)'); tg.addColorStop(1, 'rgba(255,170,90,.55)');
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-70, 0); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill();
+      ctx.drawImage(SPR.flame, -44 * fl, -13 * fl, 30 * fl, 26 * fl);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#4f5a2c'; ctx.fillRect(-20, -4, 22, 8); // launch tube body
+      ctx.fillStyle = '#6b7a3a'; ctx.fillRect(-20, -4, 22, 3);
+      ctx.fillStyle = '#2c3118'; // tail fins
+      ctx.beginPath(); ctx.moveTo(-20, -4); ctx.lineTo(-27, -10); ctx.lineTo(-14, -4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-20, 4); ctx.lineTo(-27, 10); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d9542a'; ctx.beginPath(); ctx.ellipse(8, 0, 9, 6.5, 0, 0, Math.PI * 2); ctx.fill(); // warhead
+      ctx.fillStyle = '#ff8a50'; ctx.beginPath(); ctx.ellipse(6, -2, 5, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#26282b'; ctx.beginPath(); ctx.moveTo(15, -3.5); ctx.lineTo(22, 0); ctx.lineTo(15, 3.5); ctx.closePath(); ctx.fill(); // nose
+      ctx.restore();
+      continue;
+    }
     ctx.globalCompositeOperation = 'lighter';
     if (p.kind !== 'shell' && p.kind !== 'bomb') ctx.drawImage(SPR.flame, -22, -8, 16, 16);
     ctx.globalCompositeOperation = 'source-over';
