@@ -68,7 +68,7 @@ const ui = {
   stage: $('dayTxt'), score: $('scoreTxt'), moves: $('movesTxt'), mute: $('muteBtn'), toast: $('toast'),
   banner: $('banner'), b1: $('b1'), b2: $('b2'), status: $('statusBox'), statusLbl: $('statusLbl'), statusTxt: $('statusTxt'),
   title: $('title'), over: $('over'), ranks: $('ranks'), best: $('bestTxt'), strikeBadge: $('strikeBadge'), strikeTxt: $('strikeTxt'), bzBadge: $('bzBadge'), bzTxt: $('bzTxt'),
-  strikeBtn: $('strikeBtn'), strikeBtnN: $('strikeBtnN'),
+  strikeBtn: $('strikeBtn'), strikeBtnN: $('strikeBtnN'), bzBtn: $('bzBtn'), bzBtnN: $('bzBtnN'),
 };
 
 // ================================================================ quality
@@ -417,8 +417,10 @@ window.addEventListener('resize', resize);
 
 // ================================================================ UI helpers
 let toastTimer = 0, warnUntil = 0;
+let bannerUntil = 0;
 function toast(html, warn = false, ms = 2800) {
   const now = performance.now();
+  if (now < bannerUntil) { setTimeout(() => toast(html, warn, ms), bannerUntil - now + 60); return; } // never on top of a banner
   if (!warn && now < warnUntil) return; // never bury an important warning under a tip
   if (warn) warnUntil = now + ms;
   ui.toast.innerHTML = html;
@@ -433,6 +435,8 @@ function banner(a, b = '') {
   ui.banner.classList.remove('show');
   void ui.banner.offsetWidth;
   ui.banner.classList.add('show');
+  bannerUntil = performance.now() + 1700;
+  ui.toast.classList.remove('show');
 }
 function buzz(ms) { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } }
 let shownScore = 0;
@@ -448,6 +452,8 @@ function syncHud() {
   ui.strikeBadge.classList.toggle('on', S.strikes > 0);
   ui.strikeBtnN.textContent = `x${S.strikes}`;
   ui.strikeBtn.classList.toggle('show', S.phase === 'night' && S.strikes > 0 && S.boss && S.boss.dying < 0);
+  ui.bzBtnN.textContent = `x${S.bzLeft || 0}`;
+  ui.bzBtn.classList.toggle('show', S.phase === 'night' && (S.bzLeft || 0) > 0 && !!NIGHT && S.boss && S.boss.dying < 0);
   if (S.phase === 'night') {
     ui.statusLbl.textContent = 'UNDER ATTACK';
     ui.statusTxt.textContent = S.boss ? S.boss.name : '';
@@ -582,6 +588,24 @@ function afterSwap() {
     sfx.jet();
     S.shake = 12;
     buzz(45);
+  }
+  if (j.mega) { // MEGA BLAST: two grenades: a 5x5 blast and an airstrike for the night
+    banner('MEGA BLAST!', 'Two grenades · +1 airstrike');
+    const [cr, cc] = b;
+    S.fx.push({ type: 'ring', x: cellX(cc), y: cellY(cr), r: 0, max: CELL * 3.4, t: 0, d: 0.55, color: '#ffb347' });
+    S.fx.push({ type: 'ring', x: cellX(cc), y: cellY(cr), r: 0, max: CELL * 2.2, t: -0.08, d: 0.45, color: '#fff3c4' });
+    for (const key of j.clear) { const r = Math.floor(key / N), c = key % N, dist = Math.max(Math.abs(r - cr), Math.abs(c - cc)); S.fx.push({ type: 'boom', x: cellX(c), y: cellY(r), r: 0, max: 40, t: -(0.04 + dist * 0.07), d: 0.4 }); }
+    S.shake = 20;
+    sfx.bomb(); setTimeout(() => sfx.bomb(), 120);
+    buzz(80);
+  }
+  if (j.carpet) { // CARPET RUN: grenade + jet: three rows and three columns
+    banner('CARPET RUN!', '3 rows + 3 columns');
+    const [cr, cc] = b;
+    for (const key of j.clear) { const r = Math.floor(key / N), c = key % N, dist = Math.abs(r - cr) <= 1 ? Math.abs(c - cc) : Math.abs(r - cr); S.fx.push({ type: 'boom', x: cellX(c), y: cellY(r), r: 0, max: 30, t: -(0.03 + dist * 0.045), d: 0.32 }); }
+    S.shake = 15;
+    sfx.jet(); setTimeout(() => sfx.bomb(), 160);
+    buzz(60);
   }
   if (j.core) { // airstrike beacon: a bomber hits every item of that kind
     S.fx.push({ type: 'bomber', t: 0, d: 0.75 });
@@ -1185,6 +1209,10 @@ function closeRanksNow() { if (!ui.ranks.classList.contains('show')) return; ui.
 document.querySelectorAll('#rankSeg button').forEach((b) => b.addEventListener('click', () => showRanks(b.dataset.m)));
 $('ranksBack').addEventListener('click', backOverlay);
 ui.strikeBtn.addEventListener('click', () => { unlockAudio(); callAirstrike(); });
+ui.bzBtn.addEventListener('click', () => { unlockAudio(); callBazooka(); });
+// the HUD counters explain themselves when tapped
+ui.strikeBadge.addEventListener('click', () => toast(`<b>AIRSTRIKES: ${S.strikes}</b> · earned by 3x chains, matches of 5, SQUADRONS and MEGA BLASTS. Tap <b>AIRSTRIKE</b> during the night battle.`, false, 3800));
+ui.bzBadge.addEventListener('click', () => toast(`<b>ROCKETS: ${S.phase === 'night' ? S.bzLeft || 0 : S.bazooka}</b> · every match of 5 loads one. They wait for you: tap <b>ROCKET</b> at night. Unfired ones stay loaded.`, false, 3800));
 ui.mute.classList.toggle('off', isMuted());
 ui.mute.addEventListener('click', () => { unlockAudio(); ui.mute.classList.toggle('off', toggleMute()); });
 
@@ -1250,20 +1278,20 @@ function startNight() {
   ORBS.forEach((o) => { if (o.on) { S.shown[o.gi] += o.val; o.on = false; } });
   S.medTier = E.tierOf(4, Math.floor(S.charge[4] / 2)); // the repair crew earned by day keeps its rank all night
   const plan = E.planNight(S);
-  NIGHT = { plan, cr: RUN.CR.s, strikes: [], i: 0, endAt: -1, tx: {} };
-  NIGHT.script = E.simNight(plan, [], NIGHT.cr);
+  NIGHT = { plan, cr: RUN.CR.s, strikes: [], bz: [], i: 0, endAt: -1, tx: {} };
+  NIGHT.script = E.simNight(plan, [], NIGHT.cr, []); // rockets wait for the player, like airstrikes
   S.medicPool = plan.repair;
-  S.bzLeft = plan.bz; // display only: counts down as the rounds fire
+  S.bzLeft = plan.bz; // rockets loaded for this night; the player fires them
   S.shown = S.charge.map((v) => v / 2);
   S.nt = 0;
   S.nightDmg = 0;
   S.alerted = false;
-  ui.strikeBtn.classList.remove('urgent');
+  ui.strikeBtn.classList.remove('urgent'); ui.bzBtn.classList.remove('urgent');
   syncHud();
   banner('INCOMING!', `${S.boss.name} · ${S.boss.role}`);
   sfx.siren();
   buzz(40);
-  if (S.strikes > 0) setTimeout(() => toast('Tap <b>CALL AIRSTRIKE</b> to send in the jets!', false, 3000), 1500);
+  if (S.strikes > 0 || plan.bz > 0) setTimeout(() => toast(`Your call: ${[S.strikes > 0 ? '<b>AIRSTRIKE</b>' : '', plan.bz > 0 ? '<b>ROCKET</b>' : ''].filter(Boolean).join(' and ')} fire when <i>you</i> tap them.`, false, 3200), 1500);
   else if (!plan.events.some((e) => e.kind !== 'boss')) setTimeout(() => toast('<b>No weapons armed!</b> Brace for impact.', true, 3200), 1400);
 }
 
@@ -1394,7 +1422,7 @@ function callAirstrike() {
   if (S.phase !== 'night' || !NIGHT || S.strikes <= 0 || !b || b.dying >= 0) return;
   const ts = Math.floor(S.nt * 1000); // ms
   NIGHT.strikes.push(ts);
-  NIGHT.script = E.simNight(NIGHT.plan, NIGHT.strikes, NIGHT.cr);
+  NIGHT.script = E.simNight(NIGHT.plan, NIGHT.strikes, NIGHT.cr, NIGHT.bz);
   const en = NIGHT.script.entries;
   let i = 0;
   while (i < en.length && en[i].t <= ts) i++;
@@ -1411,6 +1439,22 @@ function callAirstrike() {
   sfx.strike();
   buzz(50);
   text(W / 2, SKY_FROM + 16, 'JETS INBOUND', '#FFD23F', 10, 0.8, 8); // small tag: keep the action visible
+}
+
+// a bazooka rocket, fired when the player taps ROCKET (the engine replays the same call time)
+function callBazooka() {
+  const b = S.boss;
+  if (S.phase !== 'night' || !NIGHT || (S.bzLeft || 0) <= 0 || !b || b.dying >= 0) return;
+  const ts = Math.floor(S.nt * 1000);
+  NIGHT.bz.push(ts);
+  NIGHT.script = E.simNight(NIGHT.plan, NIGHT.strikes, NIGHT.cr, NIGHT.bz);
+  const en = NIGHT.script.entries;
+  let i = 0;
+  while (i < en.length && en[i].t <= ts) i++;
+  NIGHT.i = i;
+  NIGHT.endAt = -1;
+  fireBazooka({ j: NIGHT.bz.length - 1 });
+  buzz(35);
 }
 
 function hitBoss(e) {
@@ -1444,7 +1488,7 @@ function bossKilled() {
   b.dying = 2.2;
   S.slow = 0.35;
   S.proj = S.proj.filter((p) => p.kind !== 'bossShot');
-  ui.strikeBtn.classList.remove('show');
+  ui.strikeBtn.classList.remove('show'); ui.bzBtn.classList.remove('show');
   sfx.bossDown();
   buzz(80);
 }
@@ -1474,7 +1518,11 @@ function baseAlert(by) {
   S.alerted = true;
   sfx.siren();
   buzz([60, 40, 60]);
-  if (S.strikes > 0) { toast(`<b>BASE CRITICAL</b> · call your ${S.strikes} airstrike${S.strikes > 1 ? 's' : ''} now!`, true, 3600); ui.strikeBtn.classList.add('urgent'); }
+  if (S.strikes > 0 || S.bzLeft > 0) {
+    const what = [S.strikes > 0 ? `${S.strikes} airstrike${S.strikes > 1 ? 's' : ''}` : '', S.bzLeft > 0 ? `${S.bzLeft} rocket${S.bzLeft > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+    toast(`<b>BASE CRITICAL</b> · fire your ${what} now!`, true, 3600);
+    ui.strikeBtn.classList.add('urgent'); ui.bzBtn.classList.add('urgent');
+  }
   else toast('<b>BASE CRITICAL</b> · hold on!', true, 2600);
 }
 function shotLandsFx(absorbed, rest, x, shieldLeft) {
@@ -1501,7 +1549,7 @@ function damageFx(d, x) {
 
 function closeNight() { // log the night and hand the result to the engine
   if (!NIGHT) return;
-  LOG.push(E.encodeNight(NIGHT.strikes));
+  LOG.push(E.encodeNight(NIGHT.strikes, NIGHT.bz));
   E.finishNight(RUN, NIGHT.script);
   NIGHT = null;
 }
@@ -1510,7 +1558,7 @@ function endNight() {
   closeNight();
   E.bossHolds(S);
   const first = b.rage === 1;
-  ui.strikeBtn.classList.remove('show');
+  ui.strikeBtn.classList.remove('show'); ui.bzBtn.classList.remove('show');
   banner(`${b.name} HOLDS THE SKY`, `Rage ${b.rage}  ·  ${Math.ceil(b.hp / 10)} HP left`);
   sfx.siren();
   setTimeout(() => {
@@ -1625,7 +1673,7 @@ function gameOver() {
   if (MODE.kind === 'live') liveFlush(true);
   stage.classList.remove('playing');
   S.slow = 0.3;
-  ui.strikeBtn.classList.remove('show');
+  ui.strikeBtn.classList.remove('show'); ui.bzBtn.classList.remove('show');
   sfx.over();
   closeNight();
   const check = E.replay(MODE.seed, LOG, MODE.rules || {});
@@ -2135,7 +2183,7 @@ function update(dt) {
     while (NIGHT && NIGHT.i < en.length && en[NIGHT.i].t <= S.nt * 1000) nightEntry(en[NIGHT.i++]);
     // the boss survived the volley: give the player a moment to call a strike, then it holds the sky
     if (NIGHT && S.phase === 'night' && NIGHT.script.outcome === 'hold' && NIGHT.i >= en.length && !S.proj.length) {
-      if (NIGHT.endAt < 0) NIGHT.endAt = S.nt + (S.strikes > 0 ? 3.5 : 0.9);
+      if (NIGHT.endAt < 0) NIGHT.endAt = S.nt + (S.strikes > 0 || S.bzLeft > 0 ? 3.5 : 0.9);
       else if (S.nt >= NIGHT.endAt) endNight();
     }
   }

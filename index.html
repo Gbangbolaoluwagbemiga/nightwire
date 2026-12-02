@@ -31,7 +31,7 @@
         <svg viewBox="0 0 24 24"><path d="M21 12.5 13 10V5.2c0-.9-.5-1.7-1-1.7s-1 .8-1 1.7V10l-8 2.5v1.8l8-1.5V18l-2.2 1.6V21l3.2-.9 3.2.9v-1.4L13 18v-5.2l8 1.5z"/></svg>
         <span id="strikeTxt">0</span>
       </div>
-      <div class="pill strikes bz" id="bzBadge" title="Bazooka rounds (match 5): they open the night's fight">
+      <div class="pill strikes bz" id="bzBadge" title="Bazooka rockets (match 5): fire them yourself during the night">
         <svg viewBox="0 0 24 24"><path d="M3 15.5 15.8 5.2l3 3.7L6 19.2zM16.8 4.4l2.4-1.9 2.3 2.9-2.4 1.9zM7.5 18l-1.2 3.5h2.4l.9-2.7z"/></svg>
         <span id="bzTxt">0</span>
       </div>
@@ -55,10 +55,16 @@
     <div id="toast"></div>
     <div id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
 
-    <button id="strikeBtn" aria-label="Call airstrike">
-      <svg viewBox="0 0 24 24"><path d="M21 12.5 13 10V5.2c0-.9-.5-1.7-1-1.7s-1 .8-1 1.7V10l-8 2.5v1.8l8-1.5V18l-2.2 1.6V21l3.2-.9 3.2.9v-1.4L13 18v-5.2l8 1.5z"/></svg>
-      <span>CALL AIRSTRIKE</span><b id="strikeBtnN">x1</b>
-    </button>
+    <div id="nightBtns">
+      <button id="strikeBtn" aria-label="Call airstrike">
+        <svg viewBox="0 0 24 24"><path d="M21 12.5 13 10V5.2c0-.9-.5-1.7-1-1.7s-1 .8-1 1.7V10l-8 2.5v1.8l8-1.5V18l-2.2 1.6V21l3.2-.9 3.2.9v-1.4L13 18v-5.2l8 1.5z"/></svg>
+        <span>AIRSTRIKE</span><b id="strikeBtnN">x1</b>
+      </button>
+      <button id="bzBtn" aria-label="Fire bazooka rocket">
+        <svg viewBox="0 0 24 24"><path d="M3 15.5 15.8 5.2l3 3.7L6 19.2zM16.8 4.4l2.4-1.9 2.3 2.9-2.4 1.9zM7.5 18l-1.2 3.5h2.4l.9-2.7z"/></svg>
+        <span>ROCKET</span><b id="bzBtnN">x1</b>
+      </button>
+    </div>
 
     <div id="bottom">
       <div id="movesBox"><span class="lbl">MOVES</span><span id="movesTxt">14</span></div>

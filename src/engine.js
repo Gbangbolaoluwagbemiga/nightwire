@@ -339,7 +339,7 @@ export function resolveRuns(G, runs, swapped) {
   return { clear, creates };
 }
 
-// a match of 5 also loads a bazooka: heavy rockets that open the night's fight
+// a match of 5 also loads a bazooka rocket: the player fires it during the night, like an airstrike
 export const MAX_BAZOOKA = 9, BZ_FLIGHT = 600;
 export const bzTime = (j) => NIGHT_START + 200 + j * 550;
 function addStrike(st, fx, reason, g) {
