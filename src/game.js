@@ -1607,29 +1607,79 @@ function stageToast() {
 }
 
 // ================================================================ upgrades: keep one of three after every kill
-const upEl = $('upgrade'), upCards = $('upCards'), upOwned = $('upOwned');
+const upEl = $('upgrade'), upCards = $('upCards'), upOwned = $('upOwned'), upKeep = $('upKeep');
 function upLevel(n) { return '●'.repeat(n) + '○'.repeat(E.UP_MAX - n); }
+const UP_CAT = { heavy: ['ATTACK', 'red'], ap: ['ATTACK', 'red'], scope: ['ATTACK', 'red'], bunker: ['DEFENCE', 'blue'], dome: ['DEFENCE', 'blue'], medic: ['DEFENCE', 'green'], wing: ['AIR POWER', 'gold'], cannon: ['AIR POWER', 'gold'], orders: ['SUPPLY', 'violet'] };
+// what this card changes in THIS run, in numbers: current → after
+function upGain(id) {
+  const lv = S.up[id], nx = lv + 1, U = E.U;
+  const was = (txt) => (lv ? txt : 'none'); // a brand-new upgrade starts from nothing
+  switch (id) {
+    case U.HEAVY: return `Damage <s>${was(`+${20 * lv}%`)}</s> → <b>+${20 * nx}%</b> on every weapon`;
+    case U.AP: return `Armour damage <s>${was(`+${50 * lv}%`)}</s> → <b>+${50 * nx}%</b>`;
+    case U.BUNKER: return `Hits on your base <s>${was(`−${12 * lv}%`)}</s> → <b>−${12 * nx}%</b>`;
+    case U.ORDERS: return `Moves a day <s>${E.movesPerDay(S)}</s> → <b>${E.movesPerDay(S) + 2}</b>, and +2 today`;
+    case U.MEDIC: return `Wrench repairs <s>${was(`+${50 * lv}%`)}</s> → <b>+${50 * nx}%</b>`;
+    case U.DOME: return `Shield from matches <s>${was(`+${50 * lv}%`)}</s> → <b>+${50 * nx}%</b>`;
+    case U.WING: return `Airstrikes <s>${S.strikes}</s> → <b>${Math.min(E.MAX_STRIKES, S.strikes + 1)}</b> now, then +${nx} every night`;
+    case U.CANNON: return `Rockets <s>${S.bazooka}</s> → <b>${Math.min(E.MAX_BAZOOKA, S.bazooka + 1)}</b> now, then +${nx} every night`;
+    case U.SCOPE: return `Crit chance <s>${10 + 7 * lv}%</s> → <b>${10 + 7 * nx}%</b> (crits hit double)`;
+    default: return E.UPGRADES[id].desc;
+  }
+}
+// one honest suggestion from the situation; the player decides
+function upAdvice(offer) {
+  const U = E.U, has = (id) => offer.includes(id), b = S.boss;
+  const rules = [
+    [b && b.armorMax > 0 && has(U.AP), U.AP, `${b.name} is armoured: AP shells crack plating`],
+    [S.base < S.baseMax * 0.45 && has(U.MEDIC), U.MEDIC, 'Your base is low: repairs keep it standing'],
+    [S.base < S.baseMax * 0.45 && has(U.BUNKER), U.BUNKER, 'Your base is low: every hit lands softer'],
+    [b && b.armorMax > 0 && has(U.CANNON), U.CANNON, 'Rockets bite hard into armour'],
+    [has(U.HEAVY), U.HEAVY, 'More damage from everything you fire'],
+    [has(U.WING), U.WING, 'An airstrike every night, starting now'],
+  ];
+  const r = rules.find((x) => x[0]);
+  return r ? { id: r[1], why: r[2] } : null;
+}
+let upSel = -1;
 function showOffer() {
   S.bstate = 'pick';
   S.sel = null;
   S.hint = null;
-  $('upStage').textContent = `Stage ${S.stageNo} next: ${S.boss.name}`;
+  upSel = -1;
+  const b = S.boss;
+  const traits = [b.role, b.armorMax ? `armour plating ${Math.round(b.armorMax / 10)}` : '', b.sig ? `signature: ${b.sig.toLowerCase()}` : ''].filter(Boolean).join(' · ');
+  $('upIntel').innerHTML = `<span class="lbl">NEXT · STAGE ${S.stageNo}</span><b style="color:${b.color || '#fff'}">${b.name}</b><small>${traits} · ${Math.ceil(b.max / 10)} HP</small>`;
+  const adv = upAdvice(S.offer);
   upCards.innerHTML = S.offer.map((id, k) => {
-    const u = E.UPGRADES[id], lv = S.up[id];
-    return `<button class="up-card" data-k="${k}"><span class="up-ic">${u.icon}</span><span class="up-txt"><b>${u.name}</b><small>${u.desc}</small></span><span class="up-lv">${lv ? `LV ${lv}→${lv + 1}` : 'NEW'}<i>${upLevel(lv + 1)}</i></span></button>`;
+    const u = E.UPGRADES[id], lv = S.up[id], [cat, col] = UP_CAT[u.key] || ['UPGRADE', 'gold'];
+    const rec = adv && adv.id === id;
+    return `<button class="up-card${rec ? ' rec' : ''}" data-k="${k}">${rec ? `<span class="up-rec">★ RECOMMENDED · ${adv.why}</span>` : ''}<span class="up-ic">${u.icon}</span><span class="up-txt"><span class="up-cat ${col}">${cat}</span><b>${u.name}</b><small>${upGain(id)}</small></span><span class="up-lv">${lv ? `LV ${lv}→${lv + 1}` : 'NEW'}<i>${upLevel(lv + 1)}</i></span></button>`;
   }).join('');
-  const owned = E.UPGRADES.map((u, i) => (S.up[i] ? `<span>${u.icon} ${u.name} ${S.up[i]}</span>` : '')).join('');
-  upOwned.innerHTML = owned ? `<span class="lbl">YOUR UPGRADES</span>${owned}` : '';
+  upKeep.disabled = true;
+  upKeep.textContent = 'Tap an upgrade';
+  const owned = E.UPGRADES.map((u, i) => (S.up[i] ? `<span>${u.icon} ${u.name} <i>${upLevel(S.up[i])}</i></span>` : '')).join('');
+  upOwned.innerHTML = owned ? `<span class="lbl">ALREADY YOURS</span>${owned}` : '';
   upEl.classList.add('show');
   sfx.select();
 }
-upCards.addEventListener('click', (e) => {
+upCards.addEventListener('click', (e) => { // first tap selects (read it), the button keeps it
   const btn = e.target.closest('.up-card');
   if (!btn || S.bstate !== 'pick' || !S.offer) return;
-  const k = +btn.dataset.k;
+  upSel = +btn.dataset.k;
+  upCards.querySelectorAll('.up-card').forEach((c) => c.classList.toggle('sel', +c.dataset.k === upSel));
+  upKeep.disabled = false;
+  upKeep.textContent = `Keep ${E.UPGRADES[S.offer[upSel]].name}`;
+  sfx.select();
+  buzz(12);
+});
+upKeep.addEventListener('click', () => {
+  if (upSel < 0 || S.bstate !== 'pick' || !S.offer) return;
+  const k = upSel;
   const before = { strikes: S.strikes, bazooka: S.bazooka };
   const id = E.pickUpgrade(S, k);
   if (id === false) return;
+  upSel = -1;
   LOG.push(E.encodePick(k));
   upEl.classList.remove('show');
   S.bstate = 'idle';
@@ -1640,7 +1690,7 @@ upCards.addEventListener('click', (e) => {
   buzz(25);
   const u = E.UPGRADES[id];
   const now = id === E.U.WING ? (S.strikes >= E.MAX_STRIKES && before.strikes >= E.MAX_STRIKES ? 'Airstrikes already full (9): the bonus comes each night once you use some' : `+1 AIRSTRIKE now: ${S.strikes} ready`)
-    : id === E.U.CANNON ? (S.bazooka > before.bazooka ? `+1 BAZOOKA now: ${S.bazooka} loaded` : 'Bazookas already full (9)')
+    : id === E.U.CANNON ? (S.bazooka > before.bazooka ? `+1 ROCKET now: ${S.bazooka} loaded` : 'Rockets already full (9)')
     : id === E.U.ORDERS ? `+2 moves now: ${S.moves} left today` : u.desc;
   banner(`${u.name} LV ${S.up[id]}`, now);
   if (id === E.U.WING && S.strikes > before.strikes) { ui.strikeBtn.classList.add('urgent'); setTimeout(() => ui.strikeBtn.classList.remove('urgent'), 1600); }
@@ -3385,7 +3435,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buil
 raf = requestAnimationFrame(frame);
 
 // test hook (used by automated play-tests)
-window.__nw = { S, E, get G() { return G; }, get LOG() { return LOG; }, get MODE() { return MODE; }, get RIVAL() { return RIVAL; }, get NIGHT() { return NIGHT; }, startSwap, findMove, cellX, cellY, startNight, newGame, callAirstrike, makeBoss: E.makeBoss };
+window.__nw = { S, E, get G() { return G; }, get LOG() { return LOG; }, get MODE() { return MODE; }, get RIVAL() { return RIVAL; }, get NIGHT() { return NIGHT; }, startSwap, findMove, cellX, cellY, startNight, newGame, callAirstrike, showOffer, makeBoss: E.makeBoss };
 
 // the title screen's live battle
 {
