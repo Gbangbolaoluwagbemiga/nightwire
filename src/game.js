@@ -9,6 +9,7 @@ import * as F from './forge.js';
 import * as SHOP from './shop.js';
 import { keccak256 } from './keccak.js';
 import { ONCHAIN } from './chips.js';
+import { startHero } from './hero.js';
 
 // ================================================================ layout (logical units, portrait 390 x 860)
 const W = 390;
@@ -811,7 +812,7 @@ $('machBuy').addEventListener('click', () => { unlockAudio(); buyMachine(); });
 document.querySelectorAll('.raidamts button').forEach((b) => b.addEventListener('click', () => { unlockAudio(); fundRaid(Number(b.dataset.v)); }));
 
 // ---------------------------------------------------------------- How to play
-const HW_CARDS = 7;
+const HW_CARDS = 3;
 let hwChip = null;
 function hwArt() { // the guide's pictures, drawn with the game's own sprites
   document.querySelectorAll('#howto canvas[data-art]').forEach((c) => {
@@ -834,6 +835,15 @@ function hwArt() { // the guide's pictures, drawn with the game's own sprites
       ctx.translate(w / 2, h / 2); ctx.scale(w / 240, w / 240);
       const eye = bossShape(0, S.time, false, '#E0703F', 0);
       ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(eye.ex, eye.ey, eye.er * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
+    } else if (art.startsWith('sp:')) { // a special tile, drawn exactly as on the board
+      const sp = art.slice(3), keep = ctx; ctx = g;
+      const sc = w / CELL;
+      ctx.scale(sc, sc);
+      const gm = { x: CELL / 2, y: CELL / 2, c: sp === 'core' ? E.CORE : sp === 'bomb' ? 1 : 2, sp: sp === 'core' ? null : sp };
+      ctx.drawImage(sp === 'core' ? SPR.core : SPR.gem[gm.c], 0, 0, CELL, CELL);
+      if (sp === 'core') ctx.drawImage(SPR.red, CELL / 2 - 12, CELL / 2 - 11, 24, 24);
+      else drawSpecial(gm, 1);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
     } else if (art === 'chip') {
       if (!hwChip) hwChip = makeInspector({ querySelector: () => c }, { onTap: () => {}, onInfo: () => {} });
@@ -860,7 +870,7 @@ function openHowto() {
   $('howto').classList.add('show');
   $('hwName').value = callsign;
   if (!$('hwMunitions').children.length) {
-    $('hwMunitions').innerHTML = GEMS.map((gm, c) => `<li><img alt="" src="${SPR.gem[c].toDataURL()}"><span><b style="color:${gm.color}">${gm.item}</b> → ${gm.tiers.join(' → ')}<br>${['Machine-gun bursts', 'Artillery shells, then MLRS rockets', 'Guided missile salvos', 'Shield for the base', 'Repairs for the base'][c]}</span></li>`).join('');
+    $('hwMunitions').innerHTML = GEMS.map((gm, c) => `<li><img alt="" src="${SPR.gem[c].toDataURL()}"><b style="color:${gm.color}">${['GUNS', 'SHELLS', 'MISSILES', 'SHIELD', 'REPAIR'][c]}</b></li>`).join('');
   }
   $('hwTrack').scrollLeft = 0;
   hwSync();
@@ -3376,3 +3386,9 @@ raf = requestAnimationFrame(frame);
 
 // test hook (used by automated play-tests)
 window.__nw = { S, E, get G() { return G; }, get LOG() { return LOG; }, get MODE() { return MODE; }, get RIVAL() { return RIVAL; }, get NIGHT() { return NIGHT; }, startSwap, findMove, cellX, cellY, startNight, newGame, callAirstrike, makeBoss: E.makeBoss };
+
+// the title screen's live battle
+{
+  const hcv = document.getElementById('heroCv'), hero = document.querySelector('#title .hero'), deck = document.querySelector('#title .deck');
+  startHero(hcv, () => ui.title.classList.contains('show'), () => { const c = hcv.getBoundingClientRect(); return [hero.getBoundingClientRect().bottom - c.top + 10, deck.getBoundingClientRect().top - c.top - 4]; });
+}
