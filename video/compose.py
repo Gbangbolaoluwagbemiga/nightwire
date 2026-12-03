@@ -49,7 +49,7 @@ def sync_map(rec, video):
     return out
 
 REC, SRC = {}, {}
-for name in ('landing', VERSION, f'{VERSION}-tail'):  # a separate tail take (L21-L23), if one exists, wins
+for name in ('landing', VERSION, f'{VERSION}-tail', f'{VERSION}-extra'):  # a separate tail take (L21-L23), if one exists, wins
     if not os.path.exists(f'{R}/{name}.json'): continue
     m = sync_map(json.load(open(f'{R}/{name}.json')), f'{R}/{name}.webm'); REC.update(m); SRC.update({k: f'{R}/{name}.webm' for k in m})
 FIX = json.load(open(f'{R}/fixes-{VERSION}.json')) if os.path.exists(f'{R}/fixes-{VERSION}.json') else {}  # per-scene start/end nudges (seconds)
@@ -76,7 +76,7 @@ def phone_card(l, i, n):
       {chip(l['who']) if l['who'] else ''}
       <div style="margin-top:34px;font:600 50px/1.27 'Space Grotesk';color:#f2f4f8;letter-spacing:-.01em">{html.escape(l["text"])}</div>
     </div>
-    <div style="position:absolute;left:880px;bottom:72px;display:flex;align-items:center;gap:12px;color:#8a93a6;font:500 21px 'Space Grotesk'"><span style="width:10px;height:10px;border-radius:50%;background:#4fd1a5;box-shadow:0 0 12px #4fd1a5"></span>Live site · real game · transaction on a fork of X Layer mainnet (real Nightwire contracts and brain chips)</div>
+    <div style="position:absolute;left:880px;bottom:72px;display:flex;align-items:center;gap:12px;color:#8a93a6;font:500 21px 'Space Grotesk'"><span style="width:10px;height:10px;border-radius:50%;background:#4fd1a5;box-shadow:0 0 12px #4fd1a5"></span>Real game · transactions on a fork of X Layer mainnet (real Nightwire contracts and brain chips)</div>
     <div style="position:absolute;right:72px;top:104px;color:#4a5263;font:700 22px 'Space Mono'">{i:02d}/{n:02d}</div>
     </body></html>'''
 
@@ -87,7 +87,7 @@ def laptop_card(l, i, n):
       <div style="height:{TB}px;display:flex;align-items:center;padding:0 18px;gap:9px;background:#1a1e27;border-bottom:1px solid rgba(255,255,255,.06)">
         <span style="width:13px;height:13px;border-radius:50%;background:#ff5f57"></span><span style="width:13px;height:13px;border-radius:50%;background:#febc2e"></span><span style="width:13px;height:13px;border-radius:50%;background:#28c840"></span>
         <div style="flex:1;display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:10px;padding:6px 20px;border-radius:9px;background:#0e1117;color:#c4cad6;font:500 17px 'Space Grotesk'"><span style="color:#4fd1a5">&#128274;</span>nightwire-blush.vercel.app</div></div>
-        <span style="color:#6b7487;font:500 15px 'Space Grotesk';margin-right:18px">live site · transactions on a fork of X Layer mainnet</span>
+        <span style="color:#6b7487;font:500 15px 'Space Grotesk';margin-right:18px">transactions on a fork of X Layer mainnet</span>
         <span style="color:#4a5263;font:700 17px 'Space Mono'">{i:02d}/{n:02d}</span>
       </div></div>
     <div style="position:absolute;left:{WX}px;top:{WY + TB + WH + 20}px;width:{WW}px;display:flex;align-items:flex-start;gap:20px">

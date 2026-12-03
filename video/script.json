@@ -8,8 +8,8 @@
    "id": "L01",
    "who": "",
    "win": "desk",
-   "text": "Hi, my name is Oluwagbemiga, and this is my project submission for the hackathon. It is called Nightwire.",
-   "speak": "Hi, my name is Oh-loo-wah-gbeh-mee-gah, and this is my project submission for the hackathon. It is called Nightwire."
+   "text": "Hi, my name is Oluwagbemiga, and this is my project submission for the X Layer TapeOut hackathon. It is called Nightwire.",
+   "speak": "Hi, my name is Oh-loo-wah-gbeh-mee-gah, and this is my project submission for the X Layer Tape Out hackathon. It is called Nightwire."
   },
   {
    "id": "L02",
@@ -51,13 +51,13 @@
    "id": "L08",
    "who": "Night",
    "win": "app",
-   "text": "When the moves run out, night falls. The war machine attacks, and everything I armed fires back. Airstrikes and bazookas fire when I call them."
+   "text": "When the moves run out, night falls. The war machine attacks, and everything I armed fires back."
   },
   {
    "id": "L09",
    "who": "Night",
    "win": "app",
-   "text": "Hit it hard enough, and it goes down. Target destroyed."
+   "text": "Then I call the airstrike, the jets roll in, and I fire the bazooka. Timing is the skill."
   },
   {
    "id": "L10",
@@ -75,7 +75,7 @@
    "id": "L12",
    "who": "Upgrades",
    "win": "app",
-   "text": "Each kill earns an upgrade. Every card shows the real numbers it changes, and one is recommended."
+   "text": "After every kill, HQ radios in with support: three supply drops, each showing the real numbers it changes. I deploy one and keep fighting."
   },
   {
    "id": "L13",
@@ -141,7 +141,7 @@
    "id": "L23",
    "who": "Supply depot",
    "win": "app",
-   "text": "Cosmetics sit in a small on-chain shop, and none of it changes a score."
+   "text": "And HQ's supply line sells camo and tracers in OKB on X Layer. None of it changes a score."
   },
   {
    "id": "L24",

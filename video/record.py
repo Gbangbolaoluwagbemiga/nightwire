@@ -121,7 +121,7 @@ SIZES = {  # phone: a 390x844 phone at 2x; laptop: a 1520x855 browser window
 }
 PLAYERS = {'phone': '0x00000000000000000000000000000000000a11ce', 'laptop': '0x00000000000000000000000000000000000b0b00'}
 
-def take(pw, browser, kind, tail_only=False):
+def take(pw, browser, kind, tail_only=False, extra_only=False):
     player = PLAYERS[kind]
     rpc('anvil_setBalance', [player, hex(10**18)])
     ctx = browser.new_context(record_video_dir=f'{B}/tmp', **SIZES[kind])
@@ -144,7 +144,7 @@ def take(pw, browser, kind, tail_only=False):
         route.fulfill(status=200, headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}, body=json.dumps({'rank': 1 + sum(1 for r in rows if r['score'] > score)}))
     ctx.route(f'{API}/runs', runs)
     p = ctx.new_page(); p.goto(f'{SITE}/?rpc={FAKE_RPC}'); p.wait_for_selector('#playBtn'); time.sleep(3)
-    T = Rec(p, 'jets' if ONLY_HYPE else kind + ('-tail' if tail_only else ''))
+    T = Rec(p, 'jets' if ONLY_HYPE else kind + ('-tail' if tail_only else '-extra' if extra_only else ''))
 
     def tap(sel, pause=0.7):
         el = p.locator(sel).first; el.scroll_into_view_if_needed(); bb = el.bounding_box()
@@ -324,8 +324,44 @@ def take(pw, browser, kind, tail_only=False):
                     time.sleep(0.2)
             else: time.sleep(0.2)
         print('jet moments', n, flush=True)
+    def extra():
+        # re-shoots for the revised demo: the HQ support screen (L12), a night with the airstrike jets and a
+        # bazooka launch on a live boss (L09), a SQUADRON if one turns up (L07), then the forge and HQ supply line
+        SQ = """(() => { const N = __nw, E = N.E, G = N.G; const jet = (g) => g.sp === 'row' || g.sp === 'col';
+          return E.listMoves(G).find(([a, b]) => { const p = G[a[0]][a[1]], q = G[b[0]][b[1]]; return (p.c === E.CORE && jet(q)) || (q.c === E.CORE && jet(p)); }) || null; })()"""
+        mode('solo', 0.3); tap('#playBtn', 0.5); until(lambda: js(p, '__drv.idle()'), 30)
+        got = set(); t_end = time.time() + 600
+        while time.time() < t_end and not ({'up', 'night'} <= got and ('sq' in got or time.time() > t_end - 240)):
+            if shown('over'): break
+            if shown('upgrade'):
+                if 'up' not in got: T.scene('L12'); time.sleep(3.4); tap('#upCards .up-card.rec' if p.locator('#upCards .up-card.rec').count() else '#upCards .up-card', 1.6); tap('#upKeep', 1.0); T.end(); got.add('up')
+                else: pick_upgrade(False)
+                continue
+            ph = phase()
+            if ph == 'day':
+                if not js(p, '__drv.idle()'): time.sleep(0.1); continue
+                m = js(p, SQ)
+                if m and 'sq' not in got:
+                    time.sleep(0.8); T.scene('L07'); swipe(m); time.sleep(5.5); T.end(); got.add('sq'); print('  squadron', flush=True); continue
+                m = js(p, "__drv.pick('best')")
+                if m: time.sleep(0.7); swipe(m)
+                else: time.sleep(0.2)
+            elif ph == 'night':
+                time.sleep(0.4)
+                if 'night' not in got and js(p, '__nw.S.stageNo') >= 3 and shown('strikeBtn') and shown('bzBtn'):
+                    T.scene('L09'); time.sleep(0.4); tap('#strikeBtn', 2.4)
+                    if shown('bzBtn'): tap('#bzBtn', 2.8)
+                    if shown('bzBtn'): tap('#bzBtn', 1.0)
+                    T.end(); got.add('night'); print('  jets + rocket', flush=True)
+                while phase() == 'night' and not shown('over'):
+                    if shown('bzBtn'): tap('#bzBtn', 0.3)
+                    time.sleep(0.2)
+            else: time.sleep(0.2)
+        print('extra scenes', sorted(got), flush=True)
+        to_title(); tail()
     try:
         if ONLY_HYPE: hype()
+        elif extra_only: extra()
         elif tail_only: tail()
         else: main_flow()
     except BaseException:
@@ -341,6 +377,7 @@ with sync_playwright() as pw:
     for k in ('phone', 'laptop'):
         if ONLY in (None, k): take(pw, browser, k)
         if ONLY == f'{k}-tail': take(pw, browser, k, tail_only=True)
+        if ONLY == f'{k}-extra': take(pw, browser, k, extra_only=True)
     if ONLY_HYPE: take(pw, browser, 'phone')
     browser.close()
 print('recorded')

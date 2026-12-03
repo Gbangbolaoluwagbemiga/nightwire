@@ -3,7 +3,7 @@
 Record one file per line and save it as `video/voice/<ID>.m4a` (or .wav / .mp3), e.g. `video/voice/L01.m4a`.
 Speak naturally; leave about half a second of silence before and after (it is trimmed). Then tell Claude to rebuild: each scene is re-timed to your clip.
 
-**L01**  Hi, my name is Oluwagbemiga, and this is my project submission for the hackathon. It is called Nightwire.
+**L01**  Hi, my name is Oluwagbemiga, and this is my project submission for the X Layer TapeOut hackathon. It is called Nightwire.
 
 **L02**  Mobile game leaderboards are full of faked scores that nobody can check. And the bosses are black boxes: you never see how they decide.
 
@@ -17,15 +17,15 @@ Speak naturally; leave about half a second of silence before and after (it is tr
 
 **L07**  Match four for a fighter jet, five for an airstrike beacon. Swap two specials together and they detonate as one combo.
 
-**L08**  When the moves run out, night falls. The war machine attacks, and everything I armed fires back. Airstrikes and bazookas fire when I call them.
+**L08**  When the moves run out, night falls. The war machine attacks, and everything I armed fires back.
 
-**L09**  Hit it hard enough, and it goes down. Target destroyed.
+**L09**  Then I call the airstrike, the jets roll in, and I fire the bazooka. Timing is the skill.
 
 **L10**  Every stage sends a different war machine, and none of them are scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates.
 
 **L11**  Each beat, the chip decides whether the boss attacks, focuses fire, hits my shield with an EMP, or repairs itself. X Layer runs this exact circuit to verify every fight.
 
-**L12**  Each kill earns an upgrade. Every card shows the real numbers it changes, and one is recommended.
+**L12**  After every kill, HQ radios in with support: three supply drops, each showing the real numbers it changes. I deploy one and keep fighting.
 
 **L13**  When the base falls, every move is replayed to verify the score, and it lands on the free online board.
 
@@ -47,7 +47,7 @@ Speak naturally; leave about half a second of silence before and after (it is tr
 
 **L22**  Then I tape it out on X Layer. It becomes a real TapeOut circuit, and the NFT is mine.
 
-**L23**  Cosmetics sit in a small on-chain shop, and none of it changes a score.
+**L23**  And HQ's supply line sells camo and tracers in OKB on X Layer. None of it changes a score.
 
 **L24**  Nightwire. Leaderboards you can trust, with bosses you can read. Match munitions, arm the base, hold the line. Thank you for watching.
 
