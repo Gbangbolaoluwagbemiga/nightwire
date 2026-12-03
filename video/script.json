@@ -63,13 +63,13 @@
    "id": "L10",
    "who": "Brain chip",
    "win": "app",
-   "text": "The boss isn't scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates."
+   "text": "Every stage sends a different war machine, and none of them are scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates."
   },
   {
    "id": "L11",
    "who": "Brain chip",
    "win": "app",
-   "text": "I can step it one beat at a time. It's the exact circuit the contract runs on X Layer to decide every attack."
+   "text": "Each beat, the chip decides whether the boss attacks, focuses fire, hits my shield with an EMP, or repairs itself. X Layer runs this exact circuit to verify every fight."
   },
   {
    "id": "L12",

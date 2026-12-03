@@ -161,6 +161,7 @@ def scene(k):
     segs = segments(sc)
     raw = sum(b - a for a, b in segs)
     k_speed = min(2.0, raw / (DUR[k] + LEAD + 0.9)) if raw > DUR[k] + LEAD + 1.3 else 1.0
+    if raw < DUR[k] + LEAD + 0.45: k_speed = max(0.7, raw / (DUR[k] + LEAD + 0.45))  # a little slower rather than a frozen frame
     vlen = raw / k_speed
     T = max(vlen, DUR[k] + LEAD + 0.45)
     parts = ''.join(f'[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[s{i}];' for i, (a, b) in enumerate(segs))

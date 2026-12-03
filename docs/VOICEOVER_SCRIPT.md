@@ -21,9 +21,9 @@ Speak naturally; leave about half a second of silence before and after (it is tr
 
 **L09**  Hit it hard enough, and it goes down. Target destroyed.
 
-**L10**  The boss isn't scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates.
+**L10**  Every stage sends a different war machine, and none of them are scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates.
 
-**L11**  I can step it one beat at a time. It's the exact circuit the contract runs on X Layer to decide every attack.
+**L11**  Each beat, the chip decides whether the boss attacks, focuses fire, hits my shield with an EMP, or repairs itself. X Layer runs this exact circuit to verify every fight.
 
 **L12**  Each kill earns an upgrade. Every card shows the real numbers it changes, and one is recommended.
 
