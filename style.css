@@ -584,3 +584,21 @@ h1 { margin: 0; font-family: "JetBrains Mono", monospace; font-weight: 800; font
 .up-keep { margin-top: calc(var(--u) * 14); height: calc(var(--u) * 54) !important; color: #1b1200; background: linear-gradient(180deg, #ffe08a, #f2a51c 60%, #d9850f); box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 22) rgba(242, 165, 28, .3); }
 .up-keep:disabled { color: var(--muted); background: rgba(255,255,255,.05); box-shadow: none; border: 1px dashed var(--line); }
 .up-owned span:not(.lbl) i { font-style: normal; color: var(--green); letter-spacing: .05em; }
+
+/* HQ support: the reward screen is a radio call from command, the cards are supply drops parachuting in */
+.up-radio { display: flex; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 12); border-radius: 999px; border: 1px solid rgba(255, 210, 94, .35); background: rgba(40, 30, 6, .55); font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: calc(var(--u) * 10.5); letter-spacing: .18em; color: #ffd25e; }
+.up-dot { width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; animation: upBlink 1s steps(2) infinite; display: inline-block; flex-shrink: 0; }
+@keyframes upBlink { 50% { opacity: .25; } }
+.up-wave { display: inline-flex; align-items: flex-end; gap: 2px; height: calc(var(--u) * 12); }
+.up-wave i { width: 3px; background: #ffd25e; border-radius: 2px; animation: upWave .9s ease-in-out infinite; }
+.up-wave i:nth-child(2) { animation-delay: .15s; } .up-wave i:nth-child(3) { animation-delay: .3s; } .up-wave i:nth-child(4) { animation-delay: .45s; } .up-wave i:nth-child(5) { animation-delay: .6s; }
+@keyframes upWave { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+.up-msg { min-height: calc(var(--u) * 36); max-width: calc(var(--u) * 320); margin: calc(var(--u) * 10) auto calc(var(--u) * 8); font-family: "JetBrains Mono", monospace; font-size: calc(var(--u) * 12.5); line-height: 1.45; color: #e8edf5; text-align: center; }
+.up-msg::after { content: '_'; color: #ffd25e; animation: upBlink .8s steps(2) infinite; }
+.upscr.show .up-card { animation: upDrop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.upscr.show .up-card:nth-child(2) { animation-delay: .18s; } .upscr.show .up-card:nth-child(3) { animation-delay: .36s; }
+@keyframes upDrop { 0% { opacity: 0; transform: translateY(calc(var(--u) * -60)) rotate(-2deg); } 70% { opacity: 1; } 100% { transform: none; } }
+.upscr .up-card::before { content: 'SUPPLY DROP'; position: absolute; right: calc(var(--u) * 10); top: calc(var(--u) * 6); font-family: "JetBrains Mono", monospace; font-size: calc(var(--u) * 8); letter-spacing: .2em; color: rgba(255, 210, 94, .6); }
+.upscr .up-card { position: relative; }
+.sh-kick { display: flex; align-items: center; gap: 8px; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 11px; letter-spacing: .2em; color: #ffd25e; margin-bottom: 6px; }
+.upscr .up-card.rec::before { display: none; }

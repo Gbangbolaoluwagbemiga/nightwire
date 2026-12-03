@@ -100,9 +100,11 @@
     </div>
 
     <div id="upgrade" class="screen upscr">
-      <div class="up-kicker">✓ TARGET DESTROYED</div>
-      <div class="up-title">Pick your reward</div>
-      <div class="up-rule">Keep <b>1 of 3</b>. It lasts the whole run · each goes up to <b>level 3</b>.</div>
+      <div class="up-radio"><span class="up-dot"></span><span class="up-ch">HQ · INCOMING TRANSMISSION</span><span class="up-wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="up-msg" id="upMsg"></div>
+      <div class="up-kicker">✓ TARGET DESTROYED · HQ RESPONDS</div>
+      <div class="up-title">HQ is sending support</div>
+      <div class="up-rule">Choose <b>1 of 3</b> supply drops. It stays with you all run · each goes up to <b>level 3</b>.</div>
       <div class="up-intel" id="upIntel"></div>
       <div class="up-cards" id="upCards"></div>
       <button class="cta big up-keep" id="upKeep" disabled>Tap an upgrade</button>
@@ -153,9 +155,10 @@
         <p class="sh-sub" id="chNote">Tap an input to flip it. Green = 1. Yellow squares are LATCHes: the chip's memory between beats. This is the exact netlist the boss runs on X Layer.</p>
       </div>
       <div id="shopSheet">
-        <div class="sh-title">Supply depot</div>
-        <p class="sh-sub">Small purchases in OKB on X Layer, one tap in your wallet. Nothing here changes a score: every run is still replayed move by move.</p>
-        <div class="seg" id="shopTabs"><button data-t="cos" class="on">Cosmetics</button><button data-t="mach">War machine</button><button data-t="raid">Raid pool</button></div>
+        <div class="sh-kick"><span class="up-dot"></span>HQ SUPPLY LINE · X LAYER</div>
+        <div class="sh-title">HQ keeps you in the fight</div>
+        <p class="sh-sub">Requisitions from command, paid in OKB on X Layer with one tap in your wallet. Nothing here changes a score: every run is still replayed move by move.</p>
+        <div class="seg" id="shopTabs"><button data-t="cos" class="on">Camo &amp; tracers</button><button data-t="mach">Your war machine</button><button data-t="raid">OMEGA war chest</button></div>
         <div class="shop-pane" id="paneCos"><canvas id="shopPreview"></canvas><div class="shop-grid" id="shopGrid"></div></div>
         <div class="shop-pane" id="paneMach">
           <p class="sh-sub">Make your Boss Forge design a <b>real TapeOut circuit on X Layer</b>, owned by you as an NFT. Fights against it can then be verified on chain.</p>

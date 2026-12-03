@@ -1658,11 +1658,20 @@ function showOffer() {
     return `<button class="up-card${rec ? ' rec' : ''}" data-k="${k}">${rec ? `<span class="up-rec">★ RECOMMENDED · ${adv.why}</span>` : ''}<span class="up-ic">${u.icon}</span><span class="up-txt"><span class="up-cat ${col}">${cat}</span><b>${u.name}</b><small>${upGain(id)}</small></span><span class="up-lv">${lv ? `LV ${lv}→${lv + 1}` : 'NEW'}<i>${upLevel(lv + 1)}</i></span></button>`;
   }).join('');
   upKeep.disabled = true;
-  upKeep.textContent = 'Tap an upgrade';
+  upKeep.textContent = 'Choose a supply drop';
+  const who = (callsign || 'Commander').replace(/[<>&]/g, '');
+  const lines = [`Good kill, ${who}. Reinforcements inbound: choose a drop and keep fighting.`, `${b.name} is next, ${who}. HQ is sending support. Pick what you need.`, `Hold the line, ${who}. Three supply drops are on their way down.`];
+  typeMsg(lines[(S.stageNo + S.bossesDown) % lines.length]);
   const owned = E.UPGRADES.map((u, i) => (S.up[i] ? `<span>${u.icon} ${u.name} <i>${upLevel(S.up[i])}</i></span>` : '')).join('');
-  upOwned.innerHTML = owned ? `<span class="lbl">ALREADY YOURS</span>${owned}` : '';
+  upOwned.innerHTML = owned ? `<span class="lbl">ALREADY DEPLOYED</span>${owned}` : '';
   upEl.classList.add('show');
   sfx.select();
+}
+// HQ's radio message types itself out like a live transmission
+let msgTimer = 0;
+function typeMsg(text) {
+  const el = $('upMsg'); clearInterval(msgTimer); let i = 0; el.textContent = '';
+  msgTimer = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) clearInterval(msgTimer); }, 28);
 }
 upCards.addEventListener('click', (e) => { // first tap selects (read it), the button keeps it
   const btn = e.target.closest('.up-card');
@@ -1670,7 +1679,7 @@ upCards.addEventListener('click', (e) => { // first tap selects (read it), the b
   upSel = +btn.dataset.k;
   upCards.querySelectorAll('.up-card').forEach((c) => c.classList.toggle('sel', +c.dataset.k === upSel));
   upKeep.disabled = false;
-  upKeep.textContent = `Keep ${E.UPGRADES[S.offer[upSel]].name}`;
+  upKeep.textContent = `Deploy ${E.UPGRADES[S.offer[upSel]].name}`;
   sfx.select();
   buzz(12);
 });
