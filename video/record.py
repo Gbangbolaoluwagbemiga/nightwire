@@ -18,6 +18,7 @@ API = 'https://api-production-fbf29f4a.up.railway.app'
 PLAYER = '0x00000000000000000000000000000000000a11ce'
 EXE = os.environ.get('CHROME')
 ONLY = sys.argv[1] if len(sys.argv) > 1 else None
+ONLY_HYPE = ONLY == 'hype'
 
 def rpc(method, params):
     req = urllib.request.Request(FORK, json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params}).encode(), {'content-type': 'application/json'})
@@ -143,7 +144,7 @@ def take(pw, browser, kind, tail_only=False):
         route.fulfill(status=200, headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}, body=json.dumps({'rank': 1 + sum(1 for r in rows if r['score'] > score)}))
     ctx.route(f'{API}/runs', runs)
     p = ctx.new_page(); p.goto(f'{SITE}/?rpc={FAKE_RPC}'); p.wait_for_selector('#playBtn'); time.sleep(3)
-    T = Rec(p, kind + ('-tail' if tail_only else ''))
+    T = Rec(p, 'hype' if ONLY_HYPE else kind + ('-tail' if tail_only else ''))
 
     def tap(sel, pause=0.7):
         el = p.locator(sel).first; el.scroll_into_view_if_needed(); bb = el.bounding_box()
@@ -293,8 +294,31 @@ def take(pw, browser, kind, tail_only=False):
         play_day(limit=3, pace=1.0)
         T.end(); quit_game()
         tail()
+    def hype():
+        # action footage for the trailer: each whole day and night is its own scene; nights fire the bazooka at
+        # about 2 s and call the airstrike at about 4 s so the rocket and the jets are on camera
+        mode('solo', 0.3); tap('#playBtn', 0.5); until(lambda: js(p, '__drv.idle()'), 30)
+        d = nt = 0; t_end = time.time() + 480
+        while time.time() < t_end and nt < 5:
+            ph = phase()
+            print('  hype', ph, 'stage', js(p, '__nw.S.stageNo'), flush=True)
+            if shown('over'): break
+            if shown('upgrade'): pick_upgrade(False); continue
+            if ph == 'day':
+                d += 1; T.scene(f'H_day{d}'); play_day(pace=0.9); T.end(pad=False)
+            elif ph == 'night':
+                nt += 1; T.scene(f'H_night{nt}'); t0 = time.time(); fb = fs = 0
+                while phase() == 'night' and not shown('over'):
+                    dt = time.time() - t0
+                    if fb < 2 and dt > 2.0 + fb * 2.6 and shown('bzBtn'): tap('#bzBtn', 0.1); fb += 1
+                    if not fs and dt > 4.2 and shown('strikeBtn'): tap('#strikeBtn', 0.1); fs = 1
+                    time.sleep(0.15)
+                time.sleep(1.2); T.end(pad=False)
+            else: time.sleep(0.3)
     try:
-        tail() if tail_only else main_flow()
+        if ONLY_HYPE: hype()
+        elif tail_only: tail()
+        else: main_flow()
     except BaseException:
         T.cur = None  # drop the scene that failed; everything before it is kept
         raise
@@ -303,10 +327,11 @@ def take(pw, browser, kind, tail_only=False):
         vid = p.video; p.close(); ctx.close(); os.replace(vid.path(), f'{B}/{T.name}.webm')
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(**({'executable_path': EXE} if EXE else {}))
+    browser = pw.chromium.launch(**({'executable_path': EXE} if EXE else {}), args=['--host-resolver-rules=MAP nightwire-blush.vercel.app 76.76.21.9'])  # the ISP blocks 76.76.21.21
     if ONLY in (None, 'landing'): landing(pw, browser)
     for k in ('phone', 'laptop'):
         if ONLY in (None, k): take(pw, browser, k)
         if ONLY == f'{k}-tail': take(pw, browser, k, tail_only=True)
+    if ONLY_HYPE: take(pw, browser, 'phone')
     browser.close()
 print('recorded')

@@ -13,9 +13,12 @@ FPS, W, H = 30, 1080, 1350
 def ff(*a): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *a], check=True)
 
 # ---------------------------------------------------------------- timeline (seconds)
-CUTS = [0, 2.6, 7.0, 10.8, 15.4, 19.4, 23.0, 26.2, 30.6]
 # gameplay clips: (name, scene, seconds after the scene starts, length)
-CLIPS = json.load(open(f'{ROOT}/trailer.json'))['clips']
+CFG = json.load(open(f'{ROOT}/trailer.json'))
+CLIPS, CUTS = CFG['clips'], CFG['cuts']
+END = len(CUTS) - 2          # the end card
+MONT = END - 1               # the quick-cut montage
+NIGHT = 4                    # hats come in when night falls
 TOTAL = CUTS[-1]
 
 # ---------------------------------------------------------------- clips → frames (same sync pulses as compose.py)
@@ -40,20 +43,22 @@ def sync_map(rec, video):
         (a0, v0), (a1, v1) = pairs[-2], pairs[-1]; return v1 + (t - a1) * (v1 - v0) / (a1 - a0)
     return {k: (f(sc['start']), f(sc['end'])) for k, sc in rec['scenes'].items() if 'end' in sc}
 
-TAKE = os.environ.get('TAKE', 'phone')
-START = sync_map(json.load(open(f'{R}/{TAKE}.json')), f'{R}/{TAKE}.webm')
+MAPS = {}
+def scene_at(take, sc):
+    if take not in MAPS: MAPS[take] = sync_map(json.load(open(f'{R}/{take}.json')), f'{R}/{take}.webm')
+    return MAPS[take][sc]
 NF = {}
 for c in CLIPS:
     d = f'{P}/clips/{c["name"]}'; os.makedirs(d, exist_ok=True)
-    a, b = START[c['scene']]
+    take = c.get('take', 'phone'); a, b = scene_at(take, c['scene'])
     t0 = a + c['at'] if c['at'] >= 0 else b + c['at']   # negative: seconds before the scene ends
-    ff('-ss', f'{t0:.3f}', '-t', f'{c["len"] * c.get("speed", 1):.3f}', '-i', f'{R}/{TAKE}.webm',
+    ff('-ss', f'{t0:.3f}', '-t', f'{c["len"] * c.get("speed", 1):.3f}', '-i', f'{R}/{take}.webm',
        '-vf', f'crop=iw/2:ih/2:0:0,setpts=PTS/{c.get("speed", 1)},fps={FPS},scale=540:-2', '-q:v', '3', f'{d}/%04d.jpg')
     NF[c['name']] = len([x for x in os.listdir(d) if x.endswith('.jpg')])
 print('clips', NF)
 
 # ---------------------------------------------------------------- the animated page
-PAGE = open(f'{ROOT}/trailer.html').read().replace('/*CONFIG*/', 'window.CFG = ' + json.dumps({'cuts': CUTS, 'clips': CLIPS, 'nf': NF, 'dir': f'file://{P}/clips'}) + ';')
+PAGE = open(f'{ROOT}/trailer.html').read().replace('/*CONFIG*/', 'window.CFG = ' + json.dumps({'cuts': CUTS, 'clips': CLIPS, 'nf': NF, 'end': END, 'dir': f'file://{P}/clips'}) + ';')
 open(f'{P}/trailer.html', 'w').write(PAGE)
 with sync_playwright() as pw:
     b = pw.chromium.launch(**({'executable_path': EXE} if EXE else {}), args=['--allow-file-access-from-files'])
@@ -104,19 +109,19 @@ for j in range(N):
     t = j / SR
     s = ((t * 55.0) % 1 - 0.5) + ((t * 55.4) % 1 - 0.5) + 0.6 * ((t * 82.5) % 1 - 0.5)
     lp += 0.02 * (s - lp)
-    env = min(1, t / 2.0) * (0.35 if t < CUTS[7] else max(0, 1 - (t - CUTS[7]) / 4))
+    env = min(1, t / 2.0) * (0.35 if t < CUTS[END] else max(0, 1 - (t - CUTS[END]) / 4))
     mix[j] += 0.32 * lp * env
 beat = 60 / 124
 k = kick(); hh = hat()
 t = CUTS[1]
-while t < CUTS[7] - 0.3:
+while t < CUTS[END] - 0.3:
     add(t, k)
-    if t >= CUTS[3]: add(t + beat / 2, hh)
-    if CUTS[6] <= t: add(t + beat / 4, hh); add(t + beat * 3 / 4, hh); add(t + beat / 2, kick(0.5))
+    if t >= CUTS[NIGHT]: add(t + beat / 2, hh)
+    if CUTS[MONT] <= t: add(t + beat / 4, hh); add(t + beat * 3 / 4, hh); add(t + beat / 2, kick(0.5))
     t += beat
-for c in CUTS[1:8]:
-    add(c - 0.55, riser(0.55, 0.22)); add(c, impact(0.9 if c != CUTS[7] else 1.3))
-add(CUTS[7] - 2.2, riser(2.2, 0.45))
+for c in CUTS[1:END + 1]:
+    add(c - 0.55, riser(0.55, 0.22)); add(c, impact(0.9 if c != CUTS[END] else 1.3))
+add(CUTS[END] - 2.2, riser(2.2, 0.45))
 peak = max(abs(v) for v in mix) or 1
 with wave.open(f'{P}/score.wav', 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
