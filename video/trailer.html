@@ -58,11 +58,11 @@ const rnd = (s) => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math
 const SEC = [
   { l1: '', l2: '', clip: null },
   { l1: 'MATCH', l2: 'BY DAY', sub: 'Every match arms a weapon', clip: 'day', hue: 'day' },
-  { l1: 'MATCH 4.', l2: 'JET STRIKE.', sub: 'Fighter jets strafe a whole line', clip: 'jets', hue: 'day', stamp: 'JET STRIKE!', zoom: 1.18, fy: 62 },
+  { l1: 'SQUADRON.', l2: 'JETS SCRAMBLE.', sub: 'Beacon + fighter jet: every munition takes off', clip: 'jets', hue: 'day', stamp: 'SQUADRON!', stampAt: 2.7, zoom: 1.12, fy: 66, slow: true },
   { l1: 'COMBOS', l2: 'GO BOOM', sub: 'Swap two specials together', clip: 'combo', hue: 'day', stamp: 'COMBO!' },
   { l1: 'FIGHT', l2: 'BY NIGHT', sub: 'The war machine attacks', clip: 'night', hue: 'night' },
   { l1: 'FIRE THE', l2: 'BAZOOKA', sub: 'You choose the moment', clip: 'rocket', hue: 'night', zoom: 1.55, fy: 22, slow: true },
-  { l1: 'CALL THE', l2: 'AIRSTRIKE', sub: 'Jets inbound on your call', clip: 'air', hue: 'night', zoom: 1.45, fy: 22 },
+  { l1: 'CALL THE', l2: 'AIRSTRIKE', sub: 'Jets inbound on your call', clip: 'air', hue: 'night', zoom: 1.45, fy: 20, slow: true },
   { l1: 'TARGET', l2: 'DESTROYED', sub: '20 war machines to take down', clip: 'boom', hue: 'night', zoom: 1.35, fy: 20 },
   { l1: 'EVERY BOSS', l2: 'HAS A BRAIN', sub: 'A real TapeOut circuit · NAND + LATCH', clip: 'chip', hue: 'chip' },
   { l1: 'NO FAKE', l2: 'SCORES', sub: 'Every run replayed on X Layer', clip: 'chain', hue: 'chain', badge: '✓  Replayed on X Layer · On chain' },
@@ -160,7 +160,8 @@ window.render = async (t) => {
   $('band').style.opacity = s >= 1 && s < C.end ? String(clamp(zoom > 1.02 ? (zoom - 1) * 6 : 0)) : '0';
   // stamp (combos) and badge (on chain)
   const st = $('stamp');
-  if (S.stamp && lt > 1.2) { const x = lt - 1.2; st.textContent = S.stamp; st.style.opacity = String(clamp((len - lt) / .2)); st.style.transform = `translateX(-50%) rotate(-9deg) scale(${back(x / .3) * (1 + Math.sin(x * 20) * .02 * Math.exp(-x * 3))})`; }
+  const sa = S.stampAt || 1.2;
+  if (S.stamp && lt > sa) { const x = lt - sa; st.textContent = S.stamp; st.style.opacity = String(clamp((len - lt) / .2)); st.style.transform = `translateX(-50%) rotate(-9deg) scale(${back(x / .3) * (1 + Math.sin(x * 20) * .02 * Math.exp(-x * 3))})`; }
   else st.style.opacity = '0';
   const bd = $('badge');
   if (S.badge && lt > 1.4) { const x = lt - 1.4; bd.textContent = S.badge; bd.style.opacity = String(clamp(x / .15) * clamp((len - lt) / .2)); bd.style.transform = `translateX(-50%) scale(${back(x / .3)})`; }

@@ -144,7 +144,7 @@ def take(pw, browser, kind, tail_only=False):
         route.fulfill(status=200, headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}, body=json.dumps({'rank': 1 + sum(1 for r in rows if r['score'] > score)}))
     ctx.route(f'{API}/runs', runs)
     p = ctx.new_page(); p.goto(f'{SITE}/?rpc={FAKE_RPC}'); p.wait_for_selector('#playBtn'); time.sleep(3)
-    T = Rec(p, 'hype' if ONLY_HYPE else kind + ('-tail' if tail_only else ''))
+    T = Rec(p, 'jets' if ONLY_HYPE else kind + ('-tail' if tail_only else ''))
 
     def tap(sel, pause=0.7):
         el = p.locator(sel).first; el.scroll_into_view_if_needed(); bb = el.bounding_box()
@@ -295,26 +295,35 @@ def take(pw, browser, kind, tail_only=False):
         T.end(); quit_game()
         tail()
     def hype():
-        # action footage for the trailer: each whole day and night is its own scene; nights fire the bazooka at
-        # about 2 s and call the airstrike at about 4 s so the rocket and the jets are on camera
+        # jet footage for the trailer: the airstrike called at the start of each night (the jets fly over a live boss)
+        # and SQUADRONS by day (airstrike beacon swapped with a fighter jet: every munition of that kind scrambles)
+        SQ = """(() => { const N = __nw, E = N.E, G = N.G; const jet = (g) => g.sp === 'row' || g.sp === 'col';
+          return E.listMoves(G).find(([a, b]) => { const p = G[a[0]][a[1]], q = G[b[0]][b[1]]; return (p.c === E.CORE && jet(q)) || (q.c === E.CORE && jet(p)); }) || null; })()"""
         mode('solo', 0.3); tap('#playBtn', 0.5); until(lambda: js(p, '__drv.idle()'), 30)
-        d = nt = 0; t_end = time.time() + 480
-        while time.time() < t_end and nt < 5:
-            ph = phase()
-            print('  hype', ph, 'stage', js(p, '__nw.S.stageNo'), flush=True)
+        n = {'sq': 0, 'air': 0}; t_end = time.time() + 540
+        while time.time() < t_end and not (n['sq'] >= 2 and n['air'] >= 3):
             if shown('over'): break
             if shown('upgrade'): pick_upgrade(False); continue
+            ph = phase()
             if ph == 'day':
-                d += 1; T.scene(f'H_day{d}'); play_day(pace=0.9); T.end(pad=False)
+                if not js(p, '__drv.idle()'): time.sleep(0.1); continue
+                m = js(p, SQ)
+                if m and n['sq'] < 3:
+                    time.sleep(0.8); n['sq'] += 1; T.scene(f"J_sq{n['sq']}"); swipe(m); time.sleep(5.0); T.end(pad=False); print('  squadron', flush=True); continue
+                m = js(p, "__drv.pick('best')")
+                if m: time.sleep(0.7); swipe(m)
+                else: time.sleep(0.2)
             elif ph == 'night':
-                nt += 1; T.scene(f'H_night{nt}'); t0 = time.time(); fb = fs = 0
+                time.sleep(0.5)
+                if shown('strikeBtn') and n['air'] < 4:
+                    n['air'] += 1; T.scene(f"J_air{n['air']}"); tap('#strikeBtn', 2.6)
+                    if shown('bzBtn'): tap('#bzBtn', 2.4)
+                    T.end(pad=False); print('  airstrike', flush=True)
                 while phase() == 'night' and not shown('over'):
-                    dt = time.time() - t0
-                    if fb < 2 and dt > 2.0 + fb * 2.6 and shown('bzBtn'): tap('#bzBtn', 0.1); fb += 1
-                    if not fs and dt > 4.2 and shown('strikeBtn'): tap('#strikeBtn', 0.1); fs = 1
-                    time.sleep(0.15)
-                time.sleep(1.2); T.end(pad=False)
-            else: time.sleep(0.3)
+                    if shown('bzBtn'): tap('#bzBtn', 0.3)
+                    time.sleep(0.2)
+            else: time.sleep(0.2)
+        print('jet moments', n, flush=True)
     try:
         if ONLY_HYPE: hype()
         elif tail_only: tail()
