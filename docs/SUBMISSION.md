@@ -2,9 +2,14 @@
 
 **Match munitions. Arm the base. Hold the line.** A mobile match-3 war game where every score is replayed on X Layer and every war machine thinks with a TapeOut circuit.
 
-- Play: https://nightwire-blush.vercel.app (and `https://<id>-2-<processor>.tapekit.org/` on X Layer DeWEB at launch)
-- Contracts (X Layer, chain 196): Armory processor `TBD`, NightwireEngine `TBD`, NightwireLadder `TBD`
-- Code: `TBD`
+- Play: https://nightwire-blush.vercel.app
+- Code: https://github.com/Gbangbolaoluwagbemiga/nightwire
+- Live on X Layer mainnet (chain 196), deployed 2026-12-03; source verified (exact match) on Sourcify:
+  - NightwireEngine [`0x9323A0f138464A57528eDC55E2c953eE81ba2e1b`](https://www.oklink.com/xlayer/address/0x9323A0f138464A57528eDC55E2c953eE81ba2e1b)
+  - NightwireLadder [`0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72`](https://www.oklink.com/xlayer/address/0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72)
+  - NightwireRaid [`0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E`](https://www.oklink.com/xlayer/address/0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E)
+  - NightwireShop [`0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c`](https://www.oklink.com/xlayer/address/0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c)
+  - Brain chips: circuits #11 to #20 on TapeOut processor [`0x7335a50819d44402e3D5E00239bBB80A13E7308F`](https://www.oklink.com/xlayer/address/0x7335a50819d44402e3D5E00239bBB80A13E7308F) (#180)
 
 ## What it is
 
@@ -52,6 +57,6 @@ Reach: challenge links and TapeSend duels make every run a share; the Daily Op g
 
 ## Honest status
 
-- Built and tested: the game, AI, duels, Daily Op, the chip brains, the Solidity engine and ladder (rehearsed on a fork of X Layer mainnet with the real TapeOut contracts), DeWEB publishing and TapeSend sending and reading.
+- Built and tested: the game, AI, duels, Daily Op, the chip brains, the Solidity engine, ladder, raid and shop, deployed on X Layer mainnet and wired to the 10 brain chips (rehearsed first on a fork of mainnet; all 200 recorded test games replay identically in JS and Solidity), DeWEB publishing and TapeSend sending and reading.
 - TapeOut's TapeSend hub currently rejects circuits from processors created after the factory upgrade (their proxy code hash differs from the one the hub pins), so the Armory itself cannot send TapeSend messages yet; players' circuits on older processors can.
 - Stakes and prize pools are off until we choose limits. Contracts are unaudited.

@@ -82,4 +82,4 @@ export const CHIPS = {
     "latch": 2
   }
 };
-export const ONCHAIN = { chainId: 196, processor: null, first: null };
+export const ONCHAIN = { chainId: 196, processor: '0x7335a50819d44402e3D5E00239bBB80A13E7308F', first: 11, ids: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] };
