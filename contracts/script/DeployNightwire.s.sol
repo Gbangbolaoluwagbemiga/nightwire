@@ -11,13 +11,15 @@ import {ICircuits} from "../src/ITapeOut.sol";
 interface IHasTransistors { function transistors() external view returns (address); }
 
 /// Deploys the on-chain engine (wired to the 10 brain chips), the ladder, the raid and the shop.
-/// BRAINS_PROCESSOR=<processor> BRAIN_FIRST_ID=<id of brain #0> forge script script/DeployNightwire.s.sol --rpc-url … --broadcast
+/// BRAINS_PROCESSOR=<processor> BRAIN_IDS=<10 comma-separated circuit ids, brain 0..9> forge script script/DeployNightwire.s.sol --rpc-url … --broadcast
 contract DeployNightwire is Script {
     function run() external {
         address cpu = vm.envAddress("BRAINS_PROCESSOR");
-        uint256 first = vm.envUint("BRAIN_FIRST_ID");
+        // the real ids, read from the mined tape-out receipts (not assumed consecutive: others share the processor)
+        uint256[] memory got = vm.envUint("BRAIN_IDS", ",");
+        require(got.length == 10, "need 10 brain ids");
         uint256[10] memory ids;
-        for (uint256 i; i < 10; i++) ids[i] = first + i;
+        for (uint256 i; i < 10; i++) ids[i] = got[i];
         vm.startBroadcast();
         NightwireEngine engine = new NightwireEngine(ICircuits(cpu), ids);
         NightwireLadder ladder = new NightwireLadder(engine);

@@ -1895,7 +1895,7 @@ const inspector = makeInspector($('chipSheet'), {
     const b = type === 8 ? { name: 'OMEGA' } : E.BOSSES.find((x) => x.type === type), ch = E.brainOf(type).chip;
     const now = S.boss && S.boss.type === type && inspectName && !inspectName.startsWith(b.name);
     $('chName').textContent = now ? `${inspectName} brain (${b.name} chip)` : `${b.name} brain`;
-    const where = ONCHAIN && ONCHAIN.processor ? `Circuit #${ONCHAIN.first + type} on TapeOut processor ${ONCHAIN.processor.slice(0, 8)}…, X Layer.` : 'Taped out on X Layer at launch.';
+    const where = ONCHAIN && ONCHAIN.processor ? `Circuit #${ONCHAIN.ids ? ONCHAIN.ids[type] : ONCHAIN.first + type} on TapeOut processor ${ONCHAIN.processor.slice(0, 8)}…, X Layer.` : 'Taped out on X Layer at launch.';
     $('chInfo').textContent = `${c.nand} NAND + ${c.latch} LATCH · ${(ch.netlist.length - 2) / 2}-byte netlist. ${PERSONA[type]} ${where}`;
     document.querySelectorAll('#chSeg button').forEach((x) => x.classList.toggle('on', Number(x.dataset.t) === type));
   },

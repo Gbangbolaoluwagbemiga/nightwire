@@ -4,7 +4,7 @@ import {Test, console} from "forge-std/Test.sol";
 import {NightwireEngine} from "../src/NightwireEngine.sol";
 import {ICircuits} from "../src/ITapeOut.sol";
 contract Prof is NightwireEngine {
-    constructor(ICircuits a) NightwireEngine(a, [uint256(1), 2, 3, 4, 5, 6, 7, 8, 9, 10]) {}
+    constructor(ICircuits a, uint256[10] memory ids) NightwireEngine(a, ids) {}
     function profile(uint32 seed, bytes calldata actions) external view returns (uint256 setup, uint256 moves, uint256 nMoves, uint256 nights, uint256 nNights, uint256 maxMove, uint256 shuffles) {
         uint256 g0 = gasleft();
         G memory g = _newRun(seed, false);
@@ -42,9 +42,13 @@ contract Prof is NightwireEngine {
     }
 }
 contract Profile is Test {
+    function _ids() internal view returns (uint256[10] memory ids) {
+        uint256 f = vm.envOr("BRAIN_FIRST_ID", uint256(1));
+        for (uint256 i; i < 10; i++) ids[i] = f + i;
+    }
     function test_profile() public {
-        vm.createSelectFork("http://127.0.0.1:8547");
-        Prof p = new Prof(ICircuits(0x804F00c9FDecBF32C38a73D6b304617D292DcE0f));
+        vm.createSelectFork(vm.envOr("FORK_URL", string("http://127.0.0.1:8547")));
+        Prof p = new Prof(ICircuits(vm.envOr("ARMORY", address(0x804F00c9FDecBF32C38a73D6b304617D292DcE0f))), _ids());
         string memory j = vm.readFile(string.concat(vm.projectRoot(), "/test/fixtures.json"));
         for (uint256 gi; gi < 6; gi++) {
             string memory q = string.concat(".games[", vm.toString(gi * 9), "]");
