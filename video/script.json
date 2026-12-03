@@ -1,0 +1,158 @@
+{
+ "voice": {
+  "name": "Daniel",
+  "rate": 176
+ },
+ "lines": [
+  {
+   "id": "L01",
+   "who": "",
+   "win": "desk",
+   "text": "Hi, my name is Oluwagbemiga, and this is my project submission for the hackathon. It is called Nightwire.",
+   "speak": "Hi, my name is Oh-loo-wah-gbeh-mee-gah, and this is my project submission for the hackathon. It is called Nightwire."
+  },
+  {
+   "id": "L02",
+   "who": "The problem",
+   "win": "desk",
+   "text": "Mobile game leaderboards are full of faked scores that nobody can check. And the bosses are black boxes: you never see how they decide."
+  },
+  {
+   "id": "L03",
+   "who": "The idea",
+   "win": "desk",
+   "text": "Nightwire is a match-three war game where every boss thinks with a TapeOut circuit, and every score is replayed on X Layer before it counts."
+  },
+  {
+   "id": "L04",
+   "who": "Modes",
+   "win": "app",
+   "text": "It opens straight into the game, with no wallet and no sign-up. Five modes: Solo, versus AI, live one-versus-one, the Daily Op, and the World Boss raid."
+  },
+  {
+   "id": "L05",
+   "who": "How to play",
+   "win": "app",
+   "text": "A three-card how-to teaches it in thirty seconds."
+  },
+  {
+   "id": "L06",
+   "who": "Day",
+   "win": "app",
+   "text": "By day I swap munitions. Every match arms a weapon: guns, mortars, stingers, a shield, and repairs for the base."
+  },
+  {
+   "id": "L07",
+   "who": "Combos",
+   "win": "app",
+   "text": "Match four for a fighter jet, five for an airstrike beacon. Swap two specials together and they detonate as one combo."
+  },
+  {
+   "id": "L08",
+   "who": "Night",
+   "win": "app",
+   "text": "When the moves run out, night falls. The war machine attacks, and everything I armed fires back. Airstrikes and bazookas fire when I call them."
+  },
+  {
+   "id": "L09",
+   "who": "Night",
+   "win": "app",
+   "text": "Hit it hard enough, and it goes down. Target destroyed."
+  },
+  {
+   "id": "L10",
+   "who": "Brain chip",
+   "win": "app",
+   "text": "The boss isn't scripted. Tap its health bar to see its brain: a TapeOut circuit of NAND and LATCH gates."
+  },
+  {
+   "id": "L11",
+   "who": "Brain chip",
+   "win": "app",
+   "text": "I can step it one beat at a time. It's the exact circuit the contract runs on X Layer to decide every attack."
+  },
+  {
+   "id": "L12",
+   "who": "Upgrades",
+   "win": "app",
+   "text": "Each kill earns an upgrade. Every card shows the real numbers it changes, and one is recommended."
+  },
+  {
+   "id": "L13",
+   "who": "Game over",
+   "win": "app",
+   "text": "When the base falls, every move is replayed to verify the score, and it lands on the free online board."
+  },
+  {
+   "id": "L14",
+   "who": "On chain",
+   "win": "app",
+   "text": "For a score nobody can fake, I put it on X Layer. The chain replays my whole game for free, then my wallet sends it."
+  },
+  {
+   "id": "L15",
+   "who": "On chain",
+   "win": "app",
+   "text": "The ladder contract replays every move, runs the boss chips on chain, and only then ranks me."
+  },
+  {
+   "id": "L16",
+   "who": "Duels",
+   "win": "app",
+   "text": "One link challenges a friend to the exact same battlefield, or I can send it straight to their TapeOut circuit with TapeSend."
+  },
+  {
+   "id": "L17",
+   "who": "Leaderboards",
+   "win": "app",
+   "text": "Boards for solo, daily and global, and the on-chain board, read straight from the Nightwire contracts."
+  },
+  {
+   "id": "L18",
+   "who": "Versus AI",
+   "win": "app",
+   "text": "In versus AI, a commander plays the same battlefield live beside me."
+  },
+  {
+   "id": "L19",
+   "who": "1v1 Live",
+   "win": "app",
+   "text": "One-versus-one Live pairs me with a real player in real time, by room code or quick match."
+  },
+  {
+   "id": "L20",
+   "who": "World Boss",
+   "win": "app",
+   "text": "And every week the whole community fights OMEGA, chipping at one shared health pool for a prize."
+  },
+  {
+   "id": "L21",
+   "who": "Boss Forge",
+   "win": "app",
+   "text": "In the Boss Forge I design my own war machine: its hull, colour, weapons and brain."
+  },
+  {
+   "id": "L22",
+   "who": "Tape out",
+   "win": "app",
+   "text": "Then I tape it out on X Layer. It becomes a real TapeOut circuit, and the NFT is mine."
+  },
+  {
+   "id": "L23",
+   "who": "Supply depot",
+   "win": "app",
+   "text": "Cosmetics sit in a small on-chain shop, and none of it changes a score."
+  },
+  {
+   "id": "L24",
+   "who": "",
+   "win": "card",
+   "text": "Nightwire. Leaderboards you can trust, with bosses you can read. Match munitions, arm the base, hold the line. Thank you for watching."
+  }
+ ],
+ "closing": {
+  "problem": "Scores you can trust. Bosses you can read.",
+  "tagline": "Match munitions. Arm the base. Hold the line.",
+  "thanks": "Thank you for watching."
+ }
+}

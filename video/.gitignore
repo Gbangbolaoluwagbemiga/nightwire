@@ -1,0 +1,5 @@
+build/
+out/
+voice/*.wav
+voice/*.m4a
+voice/*.mp3

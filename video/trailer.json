@@ -1,0 +1,11 @@
+{ "clips": [
+  { "name": "day",     "scene": "L06", "at": 6.0,  "len": 4.4 },
+  { "name": "combo",   "scene": "L07", "at": 2.0,  "len": 3.8, "speed": 1.2 },
+  { "name": "night",   "scene": "L08", "at": 0.5,  "len": 4.6 },
+  { "name": "chip",    "scene": "L11", "at": 0.2,  "len": 4.0 },
+  { "name": "chain",   "scene": "L15", "at": -4.0, "len": 3.6 },
+  { "name": "ai",      "scene": "L18", "at": 4.0,  "len": 0.8 },
+  { "name": "raid",    "scene": "L20", "at": 6.0,  "len": 0.8 },
+  { "name": "upgrade", "scene": "L12", "at": 2.5,  "len": 0.8 },
+  { "name": "forge",   "scene": "L21", "at": 1.5,  "len": 0.8 }
+] }
