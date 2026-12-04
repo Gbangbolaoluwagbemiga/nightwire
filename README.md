@@ -6,7 +6,11 @@
   <a href="docs/SUBMISSION.md">Submission write-up</a>
 </p>
 
-**Nightwire** is a mobile match-3 war game for the **X Layer TapeOut hackathon**. Every war machine you fight thinks with a real **TapeOut circuit**, and every score can be **replayed on X Layer** before it counts. No server, signer or oracle has to be trusted.
+**Nightwire** is a mobile match-3 war game built for the **X Layer TapeOut hackathon**.
+
+Mobile leaderboards are full of scores nobody can check, and game bosses are black boxes. Nightwire fixes both. Every war machine you fight **thinks with a real TapeOut circuit** taped out on X Layer, and every score can be **replayed move by move on X Layer** before it counts, running those same circuits on chain. No server, signer or oracle has to be trusted: the chain plays your game back and agrees, or it doesn't.
+
+> **Try it in 10 seconds:** open [nightwire-blush.vercel.app](https://nightwire-blush.vercel.app) on your phone and tap **PLAY**. No wallet, no sign-up.
 
 <p align="center">
   <img src="docs/brand/shots/day.png" width="19%" alt="Day: match munitions">
@@ -39,17 +43,35 @@
 
 The game runs the same netlists in the browser with a TAP-02 evaluator that matches the contracts bit for bit, and the JS and Solidity engines are tested to agree on 440 recorded games (200 fixtures + 240 human-style fuzz games up to stage 14).
 
-## Live on X Layer mainnet (chain 196)
+## On chain: X Layer mainnet (chain 196)
 
-All source verified (exact match) on Sourcify.
+Deployed 2026-12-03. Every contract's source is verified (exact match) on Sourcify.
 
-| Contract | Address |
+| Contract | Address | Source | What it does |
+|---|---|---|---|
+| **NightwireEngine** | [`0x9323A0f138464A57528eDC55E2c953eE81ba2e1b`](https://www.oklink.com/xlayer/address/0x9323A0f138464A57528eDC55E2c953eE81ba2e1b) | [verified](https://repo.sourcify.dev/196/0x9323A0f138464A57528eDC55E2c953eE81ba2e1b) | Replays a whole game in Solidity; steps the brain chips for every boss decision |
+| **NightwireLadder** | [`0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72`](https://www.oklink.com/xlayer/address/0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72) | [verified](https://repo.sourcify.dev/196/0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72) | Daily and all-time boards that only accept replayed runs; sealed duels |
+| **NightwireRaid** | [`0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E`](https://www.oklink.com/xlayer/address/0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E) | [verified](https://repo.sourcify.dev/196/0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E) | Weekly World Boss (OMEGA): one shared health pool, replayed raid runs |
+| **NightwireShop** | [`0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c`](https://www.oklink.com/xlayer/address/0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c) | [verified](https://repo.sourcify.dev/196/0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c) | Tapes out player-designed war machines as TapeOut circuits; cosmetics |
+
+**TapeOut processor:** [`0x7335a50819d44402e3D5E00239bBB80A13E7308F`](https://www.oklink.com/xlayer/address/0x7335a50819d44402e3D5E00239bBB80A13E7308F) (processor #180). It holds the ten brain chips, one per war-machine class:
+
+| Circuit | War machine |
 |---|---|
-| NightwireEngine | [`0x9323A0f138464A57528eDC55E2c953eE81ba2e1b`](https://www.oklink.com/xlayer/address/0x9323A0f138464A57528eDC55E2c953eE81ba2e1b) |
-| NightwireLadder | [`0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72`](https://www.oklink.com/xlayer/address/0x72C7df4eB9Bef68F150168D2a4e871e2d4312E72) |
-| NightwireRaid | [`0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E`](https://www.oklink.com/xlayer/address/0xF81813572b46188a2B8f881D2Fe2486b98CC3e1E) |
-| NightwireShop | [`0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c`](https://www.oklink.com/xlayer/address/0x6E28Ca3D7De1477914BC17CEFB5FE179f121a13c) |
-| Brain chips | circuits #11–#20 on TapeOut processor [`0x7335a50819d44402e3D5E00239bBB80A13E7308F`](https://www.oklink.com/xlayer/address/0x7335a50819d44402e3D5E00239bBB80A13E7308F) |
+| #11 | IRONCLAW |
+| #12 | STORMWING |
+| #13 | DREADNOUGHT |
+| #14 | HIVE CARRIER |
+| #15 | BEHEMOTH |
+| #16 | SPECTRE |
+| #17 | TITAN |
+| #18 | WARDEN |
+| #19 | OMEGA (World Boss) |
+| #20 | JUGGERNAUT |
+
+**Proof it runs:** the first ladder entry, today's Daily Op, scored 218,434 at stage 14 ([tx](https://www.oklink.com/xlayer/tx/0x774dc9eb024105aa1780142abc2fb6643b9dea7648e77c89ba7a1dea2a183468)). Verifying it executed the brain circuits 31 times across 9 different chips inside that one transaction. It is a reference run played by the game's own Hard AI.
+
+**Deployer:** [`0xDE7b5e7D9a631DbD848778CF8DB80b134fC3729C`](https://www.oklink.com/xlayer/address/0xDE7b5e7D9a631DbD848778CF8DB80b134fC3729C)
 
 ## Run it
 
