@@ -160,10 +160,10 @@ def scene(k):
     if phone: sc = dict(sc, cuts=list(sc['cuts']) + loading_spans(src, sc['start'], sc['end']))
     segs = segments(sc)
     raw = sum(b - a for a, b in segs)
-    k_speed = min(2.0, raw / (DUR[k] + LEAD + 0.9)) if raw > DUR[k] + LEAD + 1.3 else 1.0
-    if raw < DUR[k] + LEAD + 0.45: k_speed = max(0.7, raw / (DUR[k] + LEAD + 0.45))  # a little slower rather than a frozen frame
+    k_speed = min(2.0, raw / (DUR[k] + LEAD + 0.55)) if raw > DUR[k] + LEAD + 0.9 else 1.0
+    if raw < DUR[k] + LEAD + 0.25: k_speed = max(0.7, raw / (DUR[k] + LEAD + 0.25))  # a little slower rather than a frozen frame
     vlen = raw / k_speed
-    T = max(vlen, DUR[k] + LEAD + 0.45)
+    T = max(vlen, DUR[k] + LEAD + 0.25)
     parts = ''.join(f'[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[s{i}];' for i, (a, b) in enumerate(segs))
     cat = ''.join(f'[s{i}]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=1:a=0,setpts=PTS/{k_speed:.4f},fps=30,tpad=stop_mode=clone:stop_duration={T - vlen + 0.1:.3f},trim=duration={T:.3f}'
     if phone and VERSION.startswith('laptop'):
@@ -181,7 +181,7 @@ def scene(k):
 
 for k in desk_ids + phone_ids: scene(k)
 last = SCRIPT['lines'][-1]['id']
-T = DUR[last] + LEAD + 1.4
+T = DUR[last] + LEAD + 1.1
 ff('-loop', '1', '-i', f'{C}/closing.png', '-i', f'{B}/voice/{last}.wav', '-filter_complex', f'[0:v]fps=30,format=yuv420p[out];[1:a]adelay={int(LEAD * 1000)}|{int(LEAD * 1000)},apad,atrim=duration={T:.3f}[au]', '-map', '[out]', '-map', '[au]', '-t', f'{T:.3f}', '-r', '30', '-c:v', 'libx264', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', f'{S}/{last}.mp4')
 
 # join with overlapping transitions (no dips to black): a quick dissolve between phone scenes (the bezel stays),
