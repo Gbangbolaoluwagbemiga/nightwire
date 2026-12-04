@@ -1713,7 +1713,7 @@ function saveRun(run) {
   const all = loadRuns();
   all.push(run);
   const keep = [];
-  for (const m of ['solo', 'ai', 'daily', 'duel']) keep.push(...all.filter((r) => r.mode === m).sort((a, b) => b.score - a.score).slice(0, 15));
+  for (const m of ['solo', 'ai', 'daily', 'duel', 'live', 'raid']) keep.push(...all.filter((r) => r.mode === m).sort((a, b) => b.score - a.score).slice(0, 15));
   try { localStorage.setItem('nw-runs', JSON.stringify(keep)); } catch { /* storage full or blocked */ }
 }
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -2001,7 +2001,12 @@ async function submitToChain() {
     const chk = await C.checkRun(lastResult.seed, hex);
     if (chk.tooLong) st.innerHTML = 'A long campaign: too big for a free preview, X Layer will replay it when you submit. Confirm in your wallet…';
     else {
-      if (!chk.ok || !chk.over || chk.score !== lastResult.score) { st.innerHTML = `<span class="bad">✗</span> X Layer's replay disagrees (${chk.score}).`; btn.disabled = false; return; }
+      if (!chk.ok || !chk.over || chk.score !== lastResult.score) {
+        const n = lastResult.log.split(',').length;
+        st.innerHTML = `<span class="bad">✗</span> X Layer's replay ${chk.ok ? `scored ${fmt(chk.score)}` : `stopped at action ${chk.failedAt + 1} of ${n}`}. The run was sent to the Nightwire team to fix.`;
+        if (API.enabled()) API.reportMismatch({ mode: MODE.kind, seed: lastResult.seed, actions: lastResult.log.split(','), js: lastResult.score, chain: chk.score, ok: chk.ok, failedAt: chk.failedAt }).catch(() => {});
+        btn.disabled = false; return;
+      }
       let fee = null;
       try { fee = await C.estimateFee(day, lastResult.seed, hex); } catch { /* shown without a fee */ }
       st.innerHTML = `<span class="ok">✓</span> X Layer replayed it: <b>${fmt(chk.score)}</b>${fee !== null ? ` · fee ≈ ${fee.toFixed(4)} OKB` : ''}. Confirm in your wallet…`;

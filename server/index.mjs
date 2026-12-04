@@ -19,7 +19,7 @@ const LEVELS = new Set(['easy', 'normal', 'hard']);
 fs.mkdirSync(DATA, { recursive: true });
 const BACKUPS = path.join(DATA, 'backups');
 fs.mkdirSync(BACKUPS, { recursive: true });
-let db = { runs: [], duels: {}, raids: [] };
+let db = { runs: [], duels: {}, raids: [], mismatches: [] };
 // load the data file; if it is ever unreadable, fall back to the newest daily backup instead of starting empty
 function loadDb() {
   if (fs.existsSync(FILE)) {
@@ -179,6 +179,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, score: run.score, rank: bd.mine ? bd.mine.rank : bd.rows.findIndex((r) => r.name === run.name && r.score === run.score) + 1 || null, best: bd.mine });
     }
 
+    if (req.method === 'POST' && url.pathname === '/mismatch') { // runs X Layer replayed differently from the game: kept for debugging
+      if (limited(ip)) return send(res, 429, { error: 'slow down' });
+      const b = await body(req);
+      if (!Array.isArray(b.actions) || b.actions.length > 2000 || !b.actions.every((a) => typeof a === 'string' && a.length < 120)) return send(res, 400, { error: 'bad run' });
+      db.mismatches = (db.mismatches || []).concat([{ mode: String(b.mode || '').slice(0, 12), seed: b.seed >>> 0, actions: b.actions, js: Number(b.js) || 0, chain: Number(b.chain) || 0, ok: !!b.ok, failedAt: Number(b.failedAt) || 0, at: Date.now() }]).slice(-200);
+      persist();
+      return send(res, 200, { ok: true });
+    }
     if (req.method === 'POST' && url.pathname === '/duels') {
       if (limited(ip, 20)) return send(res, 429, { error: 'slow down' });
       const b = await body(req);
@@ -237,6 +245,7 @@ const server = http.createServer(async (req, res) => {
       const tok = process.env.ADMIN_TOKEN;
       const given = req.headers['x-admin-token'] || '';
       if (!tok || given.length !== tok.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(tok))) return send(res, 403, { error: 'forbidden' });
+      if (req.method === 'GET' && url.pathname === '/admin/mismatches') return send(res, 200, { mismatches: db.mismatches || [] });
       if (req.method === 'GET' && url.pathname === '/admin/runs') return send(res, 200, { runs: db.runs.map(({ key, mode, level, name, score, stage, at }) => ({ key, mode, level, name, score, stage, at })) });
       if (req.method === 'POST' && url.pathname === '/admin/delete-runs') {
         const b = await body(req);

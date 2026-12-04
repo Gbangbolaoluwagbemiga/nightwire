@@ -23,6 +23,7 @@ async function req(path, body) {
   return j;
 }
 export const submitRun = (run) => req('/runs', { ...run, pid: playerId });
+export const reportMismatch = (r) => req('/mismatch', { ...r, pid: playerId }); // a run X Layer replayed differently: kept for debugging
 export const board = (mode, extra = '') => req(`/boards?mode=${mode}${extra}&pid=${playerId}`);
 export const rename = (name) => req('/me/name', { pid: playerId, name });
 export const createDuel = (d) => req('/duels', { ...d, pid: playerId });

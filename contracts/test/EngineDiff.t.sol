@@ -18,11 +18,12 @@ contract EngineDiffTest is Test {
     function setUp() public {
         vm.createSelectFork(vm.envOr("FORK_URL", string("http://127.0.0.1:8547")));
         address armory = vm.envOr("ARMORY", address(0x804F00c9FDecBF32C38a73D6b304617D292DcE0f));
-        eng = new NightwireEngine(ICircuits(armory), _ids());
+        address live = vm.envOr("ENGINE", address(0)); // ENGINE=<address>: test the deployed engine itself
+        eng = live != address(0) ? NightwireEngine(live) : new NightwireEngine(ICircuits(armory), _ids());
     }
 
     function test_replayMatchesJs() public view {
-        string memory j = vm.readFile(string.concat(vm.projectRoot(), "/test/fixtures.json"));
+        string memory j = vm.readFile(string.concat(vm.projectRoot(), vm.envOr("FIXTURES", string("/test/fixtures.json"))));
         uint256 n = vm.envOr("GAMES", vm.parseJsonUint(j, ".count"));
         uint256 maxGas;
         for (uint256 i; i < n; i++) {

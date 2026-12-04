@@ -73,7 +73,7 @@ export async function checkRun(seed, actionsHex, raid = false) {
   try { raw = await call(NET.engine, encode(raid ? SEL.replayRaid : SEL.replay, [word(seed)], actionsHex), '0x2FAF080'); } // public RPC cap: 50M
   catch (e) { if (/gas/i.test(String(e.message))) return { tooLong: true }; throw e; }
   const out = words(raw);
-  return { damage: Number(BigInt(`0x${out[6] || '0'}`)), ok: BigInt(`0x${out[0]}`) === 1n, over: BigInt(`0x${out[1]}`) === 1n, score: Number(BigInt(`0x${out[2]}`)), stage: Number(BigInt(`0x${out[3]}`)) };
+  return { failedAt: Number(BigInt(`0x${out[5] || '0'}`)), damage: Number(BigInt(`0x${out[6] || '0'}`)), ok: BigInt(`0x${out[0]}`) === 1n, over: BigInt(`0x${out[1]}`) === 1n, score: Number(BigInt(`0x${out[2]}`)), stage: Number(BigInt(`0x${out[3]}`)) };
 }
 
 // ---------------------------------------------------------------- wallet
