@@ -3,6 +3,7 @@
 **Match munitions. Arm the base. Hold the line.** A mobile match-3 war game where every score is replayed on X Layer and every war machine thinks with a TapeOut circuit.
 
 - Play: https://nightwire-blush.vercel.app
+- Demo video (2:59): https://youtu.be/UbWNkgnGY4s
 - Code: https://github.com/Gbangbolaoluwagbemiga/nightwire
 - Live on X Layer mainnet (chain 196), deployed 2026-12-03; source verified (exact match) on Sourcify:
   - NightwireEngine [`0x9323A0f138464A57528eDC55E2c953eE81ba2e1b`](https://www.oklink.com/xlayer/address/0x9323A0f138464A57528eDC55E2c953eE81ba2e1b)
