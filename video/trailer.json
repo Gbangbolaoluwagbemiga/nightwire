@@ -49,10 +49,10 @@
   {
    "name": "rocket",
    "take": "hype",
-   "scene": "H_night1",
-   "at": 1.7,
+   "scene": "H_night2",
+   "at": 2.35,
    "len": 4.8,
-   "speed": 0.55
+   "speed": 0.3
   },
   {
    "name": "air",
